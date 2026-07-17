@@ -1,0 +1,12 @@
+{
+  "name": "2026 名古屋親子團 Family Companion",
+  "short_name": "名古屋親子團",
+  "description": "五天行程、地圖、購物、用餐與即時重排工具",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f2e9",
+  "theme_color": "#102438",
+  "orientation": "portrait-primary",
+  "lang": "zh-Hant",
+  "icons": [{"src":"/favicon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
