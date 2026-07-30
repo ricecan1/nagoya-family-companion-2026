@@ -1,87 +1,70 @@
 import assert from "node:assert/strict";
-import { access, readFile, readdir } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
-
-const developmentPreviewMeta =
-  /<meta(?=[^>]*\bname=["']codex-preview["'])(?=[^>]*\bcontent=["']development["'])[^>]*>/i;
-const templateRoot = new URL("../", import.meta.url);
-const previewRoot = new URL("../app/_sites-preview/", import.meta.url);
 
 async function render() {
   const workerUrl = new URL("../dist/server/index.js", import.meta.url);
   workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
   const { default: worker } = await import(workerUrl.href);
-
   return worker.fetch(
-    new Request("http://localhost/", {
-      headers: { accept: "text/html" },
-    }),
-    {
-      ASSETS: {
-        fetch: async () => new Response("Not found", { status: 404 }),
-      },
-    },
-    {
-      waitUntil() {},
-      passThroughOnException() {},
-    },
+    new Request("http://localhost/", { headers: { accept: "text/html" } }),
+    { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } },
+    { waitUntil() {}, passThroughOnException() {} },
   );
 }
 
-test("server-renders the starter loading skeleton", async () => {
+test("server-renders the Family Companion shell", async () => {
   const response = await render();
   assert.equal(response.status, 200);
   assert.match(response.headers.get("content-type") ?? "", /^text\/html\b/i);
-
   const html = await response.text();
-  assert.match(html, developmentPreviewMeta);
-  assert.match(html, /<title>Your site is taking shape<\/title>/i);
-  assert.match(html, /Codex is working/);
-  assert.match(html, /Your site is taking shape/);
-  assert.match(html, /Codex is building the first version/);
-  assert.match(html, /react-loading-skeleton/);
-  assert.match(html, /role="status"/);
+  assert.match(html, /2026 名古屋親子團｜Family Travel Companion/);
+  assert.match(html, /名古屋親子團 Companion/);
+  assert.match(html, /五天行程/);
 });
 
-test("keeps the loading skeleton scoped and disposable", async () => {
-  const [preview, css, page, layout, packageJson, files] = await Promise.all([
-    readFile(new URL("SkeletonPreview.tsx", previewRoot), "utf8"),
-    readFile(new URL("preview.css", previewRoot), "utf8"),
-    readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../package.json", import.meta.url), "utf8"),
-    readdir(previewRoot),
+test("keeps Day 3 walk native and preserves the fixed route order", async () => {
+  const source = await readFile(new URL("../app/Day3SakaeWalk.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /iframe|day3_sakae_specialty_walk_interactive_v7_okafuji\.html/);
+  assert.match(source, /"hilton", "loft", "parco", "hands", "maruei", "okafuji", "hilton"/);
+  assert.match(source, /directionsUrl\(\["maruei", "okafuji", "hilton"\]\)/);
+  assert.match(source, /travelmode=walking/);
+  assert.doesNotMatch(source, /optimize:true|optimize%3Atrue/);
+  for (const label of ["HILTON","LOFT","PARCO","HANDS","MUJI","OKAFUJI","NORISUKE（備選）"]) {
+    assert.match(source, new RegExp(label.replace(/[（）]/g, "\\$&")));
+  }
+  for (const filter of ["今日路線","文具／小物","IP／角色","女兒想逛","媽媽想逛","MUJI","旅行用品","晚餐","全部"]) {
+    assert.match(source, new RegExp(filter.replace("／", "\\／")));
+  }
+  assert.match(source, /地圖底圖目前無法載入/);
+  assert.match(source, /完整時間路線、店家卡片、樓層 Guide 與 Google Maps 導航仍可正常使用/);
+  assert.match(source, /mapFallback/);
+});
+
+test("uses exact uploaded route artwork and current official pages", async () => {
+  const expected = new Map([
+    ["suzuka_route.png","6ab9f1948ae45f61458592cbcec88849f9edfea657b65383b98bb561c44d9ddb"],
+    ["koka_route.png","8b9065e04c3710216a9e7461a4577fc00698ecc150187aa82774cef3562b5b57"],
+    ["legoland_route.png","d8ff6dbe27f81fca34ec021bc7ce920b4d9072ac2fbb3f2a5f982258361931c8"],
+    ["mitsui_outlet_route.png","6ede6c1f36634bd683b5389aab71e5e3fb3d049920550f0467c5aa44b426bcd3"],
+    ["minamichita_route.png","6c5a7d14fda07e14fe32b3e9ad009df0052fab95b1568d5ad66fe78faae1ee28"],
   ]);
+  for (const [name, expectedHash] of expected) {
+    const bytes = await readFile(new URL(`../public/maps/${name}`, import.meta.url));
+    assert.equal(createHash("sha256").update(bytes).digest("hex"), expectedHash);
+  }
 
-  assert.deepEqual(files.sort(), ["SkeletonPreview.tsx", "preview.css"]);
-  assert.match(preview, /from "react-loading-skeleton"/);
-  assert.match(preview, /baseColor="#eceae7"/);
-  assert.match(preview, /highlightColor="#f9f8f6"/);
-  assert.match(preview, /duration=\{2\.8\}/);
-  assert.match(preview, /sites-skeleton-search-placeholder/);
-  assert.match(packageJson, /"react-loading-skeleton": "3\.5\.0"/);
-
-  const shellIndex = preview.indexOf('className="sites-skeleton-shell"');
-  const statusIndex = preview.indexOf('className="sites-skeleton-status"');
-  assert.ok(shellIndex >= 0 && statusIndex > shellIndex);
-  assert.match(css, /position:\s*fixed/);
-  assert.match(css, /inset:\s*0/);
-  assert.match(css, /opacity:\s*0\.52/);
-  assert.match(css, /prefers-reduced-motion:\s*reduce/);
-  assert.doesNotMatch(css, /#020617|canvas|pets|progress/i);
-  assert.doesNotMatch(
-    preview,
-    /loading-spinner|status-mark|status-progress|canvas|cookie|random/i,
-  );
-
-  assert.match(page, /export const metadata:\s*Metadata/);
-  assert.match(page, /"codex-preview": "development"/);
-  assert.match(page, /<SkeletonPreview \/>/);
-  assert.match(layout, /title:\s*"Starter Project"/);
-  assert.doesNotMatch(layout, /codex-preview|_sites-preview|themeColor|\bViewport\b/);
-  assert.doesNotMatch(css, /(^|\s)(html|body)\s*\{/m);
-
-  await assert.rejects(
-    access(new URL("public/_sites-preview", templateRoot)),
-  );
+  const source = await readFile(new URL("../app/TravelApp.tsx", import.meta.url), "utf8");
+  for (const url of [
+    "https://www.suzukacircuit.jp/map_s/",
+    "https://koka.ninpou.jp/about.html",
+    "https://www.legoland.jp/resort-guide/legoland/resort-map/",
+    "https://mitsui-shopping-park.com/en/mop/nagashima/search/floor1f.html",
+    "https://beachland.jp/access/",
+  ]) assert.match(source, new RegExp(url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.match(source, /target="_blank" rel="noopener noreferrer"/);
+  assert.match(source, /此為依官方地圖製作的建議路線；實際設施、開放時間與現場動線以園區公告為準。/);
+  const layout = await readFile(new URL("../app/layout.tsx", import.meta.url), "utf8");
+  assert.match(layout, /apple-mobile-web-app-capable/);
 });
