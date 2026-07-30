@@ -34,7 +34,7 @@ const places: Place[] = [
   { id:"iga",label:"IGA SHOP",name:"伊賀流忍者博物館 Museum Shop 忍",lat:34.77188,lng:136.12916,time:"Day 3 白天主行程",walk:"伊賀流忍者博物館內",summary:"保留原網站的伊賀忍者商品購買位置。",floors:["Museum Shop 忍／景點商店"],categories:["文具／小物","IP／角色","女兒想逛"],supplemental:true },
   { id:"koka",label:"KOKA SHOP",name:"甲賀之里忍術村 村內売店",lat:34.92001,lng:136.20781,time:"Day 3 白天主行程",walk:"甲賀之里忍術村內",summary:"保留原網站的甲賀小紀念品購買位置。",floors:["村內売店"],categories:["文具／小物","IP／角色","女兒想逛"],supplemental:true },
   { id:"refa",label:"REFA",name:"JR 名古屋高島屋 ReFa",lat:35.17086,lng:136.88213,time:"另行採買",walk:"名古屋站",summary:"保留原網站指定的 ReFa 購買地點。",floors:["3F ReFa"],categories:["媽媽想逛"],supplemental:true },
-  { id:"bic",label:"BIC",name:"Bic Camera 名古屋站西店",lat:35.17032,lng:136.8794,time:"另行採買",walk:"名古屋站西口",summary:"保留原網站指定的 Panasonic 吹風機購買地點。",floors:["館內美容家電區｜依現場樓層指南"],categories:["媽媽想逛","旅行用品"],supplemental:true },
+  { id:"bic",label:"BIC",name:"Bic Camera 名古屋站西店",lat:35.17032,lng:136.8794,time:"另行採買",walk:"名古屋站西口",summary:"保留原網站指定的 Panasonic 吹風機購買地點。",floors:["5F｜美容家電（吹風機）"],categories:["媽媽想逛","旅行用品"],supplemental:true },
 ];
 
 const placeById = Object.fromEntries(places.map((place) => [place.id, place])) as Record<PlaceId, Place>;
@@ -61,7 +61,7 @@ const shoppingRows: { item: string; place: PlaceId; floor: string }[] = [
   { item:"蒙古タンメン中本 辛旨味噌",place:"seven",floor:"杯麵貨架" },
   { item:"ラーメン山岡家 新・醤油ラーメン",place:"seven",floor:"杯麵貨架" },
   { item:"ReFa BEAUTECH DRYER SE White Gold",place:"refa",floor:"3F ReFa" },
-  { item:"Ionity EH-NE7N／EH-NE5N 吹風機",place:"bic",floor:"館內美容家電區" },
+  { item:"Ionity EH-NE7N／EH-NE5N 吹風機",place:"bic",floor:"5F 美容家電區" },
   { item:"攜帶式刮鬍刀 ES-RS10",place:"hands",floor:"南館 B1" },
 ];
 
