@@ -40,6 +40,18 @@ test("keeps Day 3 walk native and preserves the fixed route order", async () => 
   assert.match(source, /地圖底圖目前無法載入/);
   assert.match(source, /完整時間路線、店家卡片、樓層 Guide 與 Google Maps 導航仍可正常使用/);
   assert.match(source, /mapFallback/);
+  for (const coordinate of [
+    "35.16755,lng:136.89451",
+    "35.168528,lng:136.906309",
+    "35.163556,lng:136.908091",
+    "35.16454,lng:136.90787",
+    "35.16837,lng:136.905178",
+    "35.16726,lng:136.89704",
+  ]) assert.match(source, new RegExp(coordinate.replace(".", "\\.")));
+  assert.match(source, /https:\/\/maps\.app\.goo\.gl\/KsgkFxJnqt7v3smB8/);
+  assert.match(source, /彩色線為停靠順序；實際道路與轉彎請使用 Google Maps 步行導航。/);
+  assert.doesNotMatch(source, /35\.1677,lng:136\.89986|to_okafuji|return_hotel/);
+  assert.doesNotMatch(source, /id:"(?:seven|iga|koka|refa|bic)"/);
 });
 
 test("uses exact uploaded route artwork and current official pages", async () => {
