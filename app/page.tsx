@@ -1,5 +1,6 @@
 import TravelApp from "./TravelApp";
+import { WeatherProvider } from "./WeatherPanel";
 
 export default function Home() {
-  return <TravelApp />;
+  return <WeatherProvider><TravelApp /></WeatherProvider>;
 }

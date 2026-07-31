@@ -80,3 +80,27 @@ test("uses exact uploaded route artwork and current official pages", async () =>
   const layout = await readFile(new URL("../app/layout.tsx", import.meta.url), "utf8");
   assert.match(layout, /apple-mobile-web-app-capable/);
 });
+
+test("adds JMA weather and official-only flight helpers without paid trackers", async () => {
+  const source = await readFile(new URL("../app/TravelApp.tsx", import.meta.url), "utf8");
+  const weather = await readFile(new URL("../app/WeatherPanel.tsx", import.meta.url), "utf8");
+  const serviceWorker = await readFile(new URL("../public/sw.js", import.meta.url), "utf8");
+  assert.doesNotMatch(source, /flightaware|FlightAware/i);
+  for (const label of ["複製航班號", "使用 iPhone 查看航班", "星宇航空官方航班動態", "桃園國際機場官方航班資訊", "中部國際機場官方航班資訊"]) assert.match(source, new RegExp(label));
+  for (const hiddenField of ["Flight Status 航班狀態", "Departure Terminal 出發航廈", "Arrival Terminal 抵達航廈", "Check-in Counter 報到櫃檯", "Gate 登機門", "Boarding Time 登機時間", "Delay 延誤時間", "Baggage Carousel 行李轉盤", "Last Updated 最後更新", "尚未開放即時資料"]) assert.doesNotMatch(source, new RegExp(hiddenField));
+  assert.match(source, /即時航班、航廈、櫃檯、登機門與行李轉盤資訊，請於出發當日透過航空公司或機場官方頁面確認。/);
+  for (const url of [
+    "https://www.starlux-airlines.com/zh-TW/flight-status",
+    "https://www.taoyuan-airport.com/flight_depart",
+    "https://www.taoyuan-airport.com/flight_arrival",
+    "https://www.centrair.jp/tzh/flight/search/?da=D",
+    "https://www.centrair.jp/tzh/flight/search/?da=A",
+  ]) assert.match(source, new RegExp(url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.match(source, /已複製航班號，可貼到iPhone搜尋、Safari網址列、訊息或備忘錄查看航班資訊。/);
+  assert.match(source, /不代表Family Companion與Apple備忘錄同步/);
+  assert.match(weather, /尚未進入日本氣象廳預報範圍/);
+  assert.match(weather, /預計於出發前約一週開始提供實際預報/);
+  assert.match(weather, /日本氣象廳資料目前無法取得/);
+  assert.match(serviceWorker, /url\.pathname==="\/api\/weather"/);
+  assert.match(serviceWorker, /fetch\(event\.request\).*caches\.match/s);
+});

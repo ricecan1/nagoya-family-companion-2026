@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import MapLightbox from "./MapLightbox";
 import { SakaeEveningEntry, SakaeWalkOverlay, type PlaceId } from "./Day3SakaeWalk";
+import { DayWeather, JourneyWeather } from "./WeatherPanel";
 
 type Stop = { name: string; meta: string; image: string; rating: string; child: string; family: string; queue: string; detail: string; facts?:{label:string;value:string}[]; warning?:string; map?: string; official?: string; fixed?: boolean };
 type Day = { id: number; date: string; title: string; area: string; hero: string; next: string; meeting: string; highlights: string[]; buy: string; eat: string; spend: string; lodging:{origin:string;night:string;transfer:string}; route: string[]; stops: Stop[]; shopping: [number,string][]; dining: {name:string; note:string}[]; notes: string[]; maps: {name:string; url:string}[]; official?: string; officialMaps?: {name:string; url:string; note:string}[]; checklist: string[] };
@@ -201,12 +202,12 @@ type Flight={
   id:"outbound"|"return";day:number;direction:string;date:string;weekday:string;number:string;
   originCode:string;originCity:string;destinationCode:string;destinationCity:string;
   departure:string;arrival:string;duration:string;recommendedArrival:string;
-  liveUrl:string;airportMap:string;airportNav:string;
+  airportMap:string;airportNav:string;originOfficial:string;destinationOfficial:string;
 };
 
 const flights:Flight[]=[
-  {id:"outbound",day:1,direction:"去程",date:"2026/08/09",weekday:"星期日",number:"JX838",originCode:"TPE",originCity:"台北・桃園",destinationCode:"NGO",destinationCity:"名古屋・中部",departure:"14:55",arrival:"18:45",duration:"2 小時 50 分",recommendedArrival:"11:55",liveUrl:"https://www.flightaware.com/live/flight/SJX838",airportMap:"https://www.taoyuan-airport.com/map",airportNav:gm("桃園國際機場 Taiwan Taoyuan International Airport")},
-  {id:"return",day:5,direction:"回程",date:"2026/08/13",weekday:"星期四",number:"JX839",originCode:"NGO",originCity:"名古屋・中部",destinationCode:"TPE",destinationCity:"台北・桃園",departure:"19:55",arrival:"22:00",duration:"3 小時 05 分",recommendedArrival:"16:55",liveUrl:"https://www.flightaware.com/live/flight/SJX839",airportMap:"https://www.centrair.jp/tzh/map/index.html",airportNav:gm("中部國際機場 Central Japan International Airport")}
+  {id:"outbound",day:1,direction:"去程",date:"2026/08/09",weekday:"星期日",number:"JX838",originCode:"TPE",originCity:"台北・桃園",destinationCode:"NGO",destinationCity:"名古屋・中部",departure:"14:55",arrival:"18:45",duration:"2 小時 50 分",recommendedArrival:"11:55",airportMap:"https://www.taoyuan-airport.com/map",airportNav:gm("桃園國際機場 Taiwan Taoyuan International Airport"),originOfficial:"https://www.taoyuan-airport.com/flight_depart",destinationOfficial:"https://www.centrair.jp/tzh/flight/search/?da=A"},
+  {id:"return",day:5,direction:"回程",date:"2026/08/13",weekday:"星期四",number:"JX839",originCode:"NGO",originCity:"名古屋・中部",destinationCode:"TPE",destinationCity:"台北・桃園",departure:"19:55",arrival:"22:00",duration:"3 小時 05 分",recommendedArrival:"16:55",airportMap:"https://www.centrair.jp/tzh/map/index.html",airportNav:gm("中部國際機場 Central Japan International Airport"),originOfficial:"https://www.centrair.jp/tzh/flight/search/?da=D",destinationOfficial:"https://www.taoyuan-airport.com/flight_arrival"}
 ];
 
 const airlineStatusUrl="https://www.starlux-airlines.com/zh-TW/flight-status";
@@ -223,35 +224,37 @@ function External({href,children,className=""}:{href:string;children:React.React
 
 function StarluxLogo(){return <div className="starlux-logo" aria-label="STARLUX Airlines"><span>✦</span><div><b>STARLUX</b><small>AIRLINES</small></div></div>}
 
-function FlightCard({flight,lastChecked,onExternalCheck,compact=false}:{flight:Flight;lastChecked?:string;onExternalCheck:(flight:Flight)=>void;compact?:boolean}){
-  const dynamic=[
-    ["Flight Status 航班狀態","尚未開放即時資料"],
-    ["Departure Terminal 出發航廈","尚未開放即時資料"],
-    ["Arrival Terminal 抵達航廈","尚未開放即時資料"],
-    ["Check-in Counter 報到櫃檯","請於出發當日確認"],
-    ["Gate 登機門","通常於出發當日公布"],
-    ["Boarding Time 登機時間","請依登機證與機場公告為準"],
-    ["Delay 延誤時間","尚未開放即時資料"],
-    ["Baggage Carousel 行李轉盤","抵達後依機場螢幕公告為準"],
-    ["Last Updated 最後更新",lastChecked?`已開啟外部查詢：${lastChecked}`:"尚未連接即時 API"]
-  ];
+function FlightCard({flight,compact=false}:{flight:Flight;compact?:boolean}){
+  const [copyState,setCopyState]=useState<"idle"|"success"|"manual">("idle");
+  const [showIphone,setShowIphone]=useState(false);
+  const taoyuanOfficial=flight.id==="outbound"?flight.originOfficial:flight.destinationOfficial;
+  const centrairOfficial=flight.id==="outbound"?flight.destinationOfficial:flight.originOfficial;
+  const copyFlightNumber=async()=>{
+    try{
+      if(!navigator.clipboard?.writeText) throw new Error("clipboard unavailable");
+      await navigator.clipboard.writeText(flight.number);
+      setCopyState("success");
+    }catch{setCopyState("manual")}
+  };
   return <article className={`flight-card ${compact?"compact-flight":""}`}>
     <div className="flight-card-head"><StarluxLogo/><div><span>{flight.direction}</span><b>{flight.number}</b></div></div>
     <div className="flight-date">{flight.date} · {flight.weekday}</div>
-    <div className="flight-route"><div><strong>{flight.departure}</strong><b>{flight.originCode}</b><small>{flight.originCity}</small></div><div className="flight-path"><span>✈</span><i/><small>{flight.duration}</small></div><div><strong>{flight.arrival}</strong><b>{flight.destinationCode}</b><small>{flight.destinationCity}</small></div></div>
-    <div className="scheduled-note">表定時間 · 航班狀態尚未開放時仍以此為準</div>
-    <div className="live-mode"><span>EXTERNAL QUERY MODE</span><b>目前使用外部即時查詢</b><p>本站未串接航班 API；下方不顯示推測資料，也不會因查詢失敗隱藏固定航班。</p></div>
-    <dl className="flight-live-fields">{dynamic.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    <div className="flight-route"><div><strong>{flight.departure}</strong><b>{flight.originCode}</b><small>{flight.originCity}</small></div><div className="flight-path"><span>✈</span><i/></div><div><strong>{flight.arrival}</strong><b>{flight.destinationCode}</b><small>{flight.destinationCity}</small></div></div>
+    <p className="flight-official-reminder">即時航班、航廈、櫃檯、登機門與行李轉盤資訊，請於出發當日透過航空公司或機場官方頁面確認。</p>
     <div className="flight-actions">
-      <External href={flight.liveUrl} className="primary">查看即時航班</External>
-      <button className="button secondary" onClick={()=>onExternalCheck(flight)}>重新整理（外部查詢）<span>↗</span></button>
-      <External href={flight.airportMap}>開啟機場地圖</External>
-      <External href={airlineStatusUrl}>航空公司官方資訊</External>
+      <button className="button primary" onClick={copyFlightNumber}>複製航班號 <span>□</span></button>
+      <button className="button secondary" onClick={()=>setShowIphone(true)}>使用 iPhone 查看航班 <span>＋</span></button>
+      <External href={airlineStatusUrl}>星宇航空官方航班動態</External>
+      <External href={taoyuanOfficial}>桃園國際機場官方航班資訊</External>
+      <External href={centrairOfficial}>中部國際機場官方航班資訊</External>
     </div>
+    {copyState==="success"&&<p className="copy-message" role="status">已複製航班號，可貼到iPhone搜尋、Safari網址列、訊息或備忘錄查看航班資訊。</p>}
+    {copyState==="manual"&&<div className="copy-fallback" role="status"><b>瀏覽器無法自動複製，請手動選取航班號：</b><input readOnly value={flight.number} onFocus={event=>event.currentTarget.select()} aria-label={`手動選取航班號 ${flight.number}`}/><small>選取後可貼到 iPhone 搜尋、Safari 網址列、訊息或備忘錄。</small></div>}
+    {showIphone&&<div className="iphone-flight-help" role="dialog" aria-modal="true" aria-labelledby={`iphone-help-${flight.id}`}><div><div className="iphone-help-head"><h3 id={`iphone-help-${flight.id}`}>在iPhone查看航班動態</h3><button onClick={()=>setShowIphone(false)} aria-label="關閉 iPhone 航班說明">×</button></div><ol><li>點擊「複製航班號」</li><li>將航班號貼到iPhone搜尋、Safari網址列、訊息或備忘錄</li><li>Apple系統若成功辨識航班，點擊航班號即可查看航線與航班動態</li><li>實際資訊仍以航空公司及機場公告為準</li></ol><strong>此功能使用iPhone內建的航班辨識，不代表Family Companion與Apple備忘錄同步。</strong><button className="button primary" onClick={()=>setShowIphone(false)}>關閉說明</button></div></div>}
   </article>
 }
 
-function FlightMini({flight,onOpen}:{flight:Flight;onOpen:()=>void}){return <article className="flight-mini"><div><span>{flight.direction} · {flight.date}</span><h3>{flight.number}</h3><p>{flight.originCode} {flight.departure} → {flight.destinationCode} {flight.arrival}</p></div><div><small>狀態</small><b>尚未開放即時資料</b><button onClick={onOpen}>完整資訊</button></div></article>}
+function FlightMini({flight,onOpen}:{flight:Flight;onOpen:()=>void}){return <article className="flight-mini"><div><span>{flight.direction} · {flight.date}</span><h3>{flight.number}</h3><p>{flight.originCode} {flight.departure} → {flight.destinationCode} {flight.arrival}</p></div><div><small>即時狀態</small><b>出發當日查官方頁面</b><button onClick={onOpen}>完整資訊</button></div></article>}
 
 function PreflightChecklist({checked,toggle}:{checked:Record<string,boolean>;toggle:(key:string)=>void}){return <section className="preflight-card"><div className="preflight-head"><span>READY TO FLY</span><h2>行前 Checklist</h2><p>勾選結果儲存在這支手機的瀏覽器中，重新整理不會清空。</p></div><div className="checklist">{preflightChecklist.map((item,i)=>{const key=`preflight-${i}`;return <label key={item} className={checked[key]?"done":""}><input type="checkbox" checked={!!checked[key]} onChange={()=>toggle(key)}/><span>✓</span><b>{item}</b></label>})}</div></section>}
 
@@ -262,7 +265,7 @@ function AirportInfo(){return <div className="airport-grid">
   <article className="airport-card"><div><span>NGO</span><h3>名古屋中部國際機場</h3><p>回程建議 16:55 前抵達；團體巴士與報到流程以領隊公告優先。</p></div><div className="airport-links"><External href="https://www.centrair.jp/tzh/flight/index.html">官方航班查詢</External><External href="https://www.centrair.jp/tzh/map/index.html">航廈地圖</External><External href={gm("中部國際機場 Central Japan International Airport")}>前往機場導航</External><External href={airlineCheckinUrl}>報到與安檢提醒</External><External href="https://www.centrair.jp/tzh/shop-dine/shop/">免稅店／最後採買</External><External href="https://www.centrair.jp/tzh/access/index.html">最後一站至機場・官方交通</External></div><div className="airport-tip"><b>最後採買順序</b><p>先完成團體報到與行李處理，再依剩餘時間購買常溫伴手禮；不可為購物壓縮安檢與登機時間。</p></div></article>
   </div>}
 
-function LiveUpdates({onOpenFlights}:{onOpenFlights:()=>void}){return <section className="view pad-top"><SectionTitle kicker="LIVE UPDATES" title="動態資訊中心"/><div className="update-mode"><span>目前模式</span><b>固定資料＋外部航班查詢</b><p>尚未串接即時 API；不會顯示假的更新動畫、登機門或天氣。</p></div><SectionTitle kicker="FLIGHT STATUS" title="航班動態"/><div className="flight-mini-list">{flights.map(f=><FlightMini key={f.id} flight={f} onOpen={onOpenFlights}/>)}</div><button className="button primary full-button" onClick={onOpenFlights}>開啟 Flight Center <span>→</span></button><div className="update-grid"><article><span>WEATHER</span><h3>每日天氣</h3><b>將於出發前 7 天更新</b><p>屆時確認溫度、體感與降雨機率。</p></article><article><span>TRAIN &amp; TRAFFIC</span><h3>交通狀況</h3><b>將於出發前 3 天及旅行當日更新</b><p>團體遊覽車仍以領隊公告為準。</p></article><article><span>ATTRACTION NOTICES</span><h3>景點公告</h3><b>將於出發前 7 天重新確認</b><p>確認營運、表演與臨時休園資訊。</p></article></div><SectionTitle kicker="RESERVATION ALERTS" title="目前預約與提醒"/><div className="update-reservations">{reservations.map(r=>{const status=statusMeta[r.status];return <div key={r.id}><span>{status.icon}</span><div><b>{r.title}</b><small>{r.day} · {r.time} · {status.label}</small></div></div>})}</div></section>}
+function LiveUpdates({onOpenFlights}:{onOpenFlights:()=>void}){return <section className="view pad-top"><SectionTitle kicker="LIVE UPDATES" title="動態資訊中心"/><div className="update-mode"><span>目前模式</span><b>JMA 正式預報＋官方航班查詢</b><p>航班未串接即時 API，不會顯示假的更新動畫、登機門或航班狀態。</p></div><SectionTitle kicker="FLIGHT STATUS" title="航班動態"/><div className="flight-mini-list">{flights.map(f=><FlightMini key={f.id} flight={f} onOpen={onOpenFlights}/>)}</div><button className="button primary full-button" onClick={onOpenFlights}>開啟 Flight Center <span>→</span></button><div className="update-grid"><article><span>WEATHER</span><h3>每日天氣</h3><b>由日本氣象廳自動更新</b><p>尚未進入預報範圍時不顯示推測資料。</p></article><article><span>TRAIN &amp; TRAFFIC</span><h3>交通狀況</h3><b>將於出發前 3 天及旅行當日更新</b><p>團體遊覽車仍以領隊公告為準。</p></article><article><span>ATTRACTION NOTICES</span><h3>景點公告</h3><b>將於出發前 7 天重新確認</b><p>確認營運、表演與臨時休園資訊。</p></article></div><SectionTitle kicker="RESERVATION ALERTS" title="目前預約與提醒"/><div className="update-reservations">{reservations.map(r=>{const status=statusMeta[r.status];return <div key={r.id}><span>{status.icon}</span><div><b>{r.title}</b><small>{r.day} · {r.time} · {status.label}</small></div></div>})}</div></section>}
 
 export default function TravelApp(){
   const [tab,setTab] = useState("today");
@@ -276,7 +279,6 @@ export default function TravelApp(){
   const [wait,setWait] = useState(20);
   const [install,setInstall] = useState<any>(null);
   const [toast,setToast] = useState("");
-  const [flightChecked,setFlightChecked] = useState<Record<string,string>>({});
   const [shopCategory,setShopCategory] = useState<(typeof shoppingCategories)[number]>("⭐ 我的必買 Shopping List");
   const [sakaeWalk,setSakaeWalk] = useState<{focus?:PlaceId}|null>(null);
   const day = days.find(d=>d.id===dayId)!;
@@ -300,7 +302,6 @@ export default function TravelApp(){
   const toggle=(key:string)=>setChecked(v=>({...v,[key]:!v[key]}));
   const openFlightCenter=()=>{setTab("flights");window.scrollTo({top:0,behavior:"smooth"})};
   const openSakaeWalk=(focus?:PlaceId)=>setSakaeWalk({focus});
-  const externalFlightCheck=(flight:Flight)=>{const stamp=new Intl.DateTimeFormat("zh-TW",{timeZone:"Asia/Tokyo",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date());setFlightChecked(v=>({...v,[flight.id]:stamp}));window.open(flight.liveUrl,"_blank","noopener,noreferrer")};
   const replan=useMemo(()=>{
     const [nh,nm]=now.split(":").map(Number), [mh,mm]=meeting.split(":").map(Number);
     const mins=(mh*60+mm)-(nh*60+nm); const buffer=dayId===5?17:dayId===4?25:dayId===2?20:15; const usable=mins-buffer;
@@ -323,9 +324,10 @@ export default function TravelApp(){
         <div className="hero-content"><span className="pill light">8/9–8/13 · FAMILY TRIP</span><p>TRAVEL COMPANION V5</p><h2>2026 名古屋喵星球雙樂園五日</h2><div className="hero-row"><span>兩大樂園・忍者體驗・南知多・購物</span><span>日本時間</span></div></div>
       </div>
       <DepartureDashboard flight={homeFlight} mode={flightDashboardMode} onOpen={openFlightCenter} checked={checked} toggle={toggle}/>
+      <JourneyWeather onSelectDay={switchDay}/>
       <section className="next-card accent"><div className="time-badge"><b>{tripState.phase==="before"?tripState.countdown:today.id===5?"13:50":`D${today.id}`}</b><small>{tripState.phase==="before"?"天":today.id===5?"固定":"Today"}</small></div><div><span className="label">{tripState.phase==="before"?"距離 8/9 出發":"下一個活動"}</span><h3>{tripState.phase==="before"?"完整行程已準備好":today.next}</h3><p>{tripState.phase==="before"?"可先切換 Day1～Day5 查看與整理 Checklist":today.meeting}</p></div></section>
       {(tripState.phase==="before"||today.id===2)&&<section className="reservation-alert"><div><span>現在要做 · D2</span><h3>Circuit Challenger 目前已售罄</h3><p>只等待網路取消票。先完成會員註冊；前一晚、當天早上及入園後重新查看。沒有固定釋出時間，也不保證會出現。</p><strong>不要到設施現場排隊等票。</strong></div><External href="https://www.asoview.com/channel/ticket/VTAF3KutJu/ticket0000007351/">立即查看取消釋出名額</External></section>}
-      <div className="count-grid"><section className="mini-card dark"><span>{tripState.phase==="before"?"出發日期":"集合／回程"}</span><strong>{tripState.phase==="before"?"8/9":today.id===5?"17:00":"依公告"}</strong><small>{today.meeting}</small></section><section className="mini-card weather"><span>今日天氣 · 預留</span><strong>—°</strong><small>體感 — · 降雨 —%</small></section></div>
+      <div className="count-grid"><section className="mini-card dark"><span>{tripState.phase==="before"?"出發日期":"集合／回程"}</span><strong>{tripState.phase==="before"?"8/9":today.id===5?"17:00":"依公告"}</strong><small>{today.meeting}</small></section><section className="mini-card weather"><span>天氣來源</span><strong>JMA</strong><small>日本氣象廳正式預報</small></section></div>
       <div className="action-row"><External href={todayMap.route} className="primary">⌖ 今日全日多點地圖</External><button className="button secondary" onClick={()=>{setDayId(today.id);setShowReplan(true);setTab("day")}}>↻ 重新排行程</button></div>
       <section className="lodging-chain home-lodging"><div><span>今早出發</span><b>{today.lodging.origin}</b></div><i>→</i><div><span>前往第一站</span><b>{today.lodging.transfer}</b></div><i>→</i><div><span>今晚</span><b>{today.lodging.night}</b></div></section>
       <SectionTitle kicker="TODAY'S THREE" title="今天，只記得這三件事"/>
@@ -336,9 +338,9 @@ export default function TravelApp(){
 
     {tab==="days" && <section className="view pad-top"><SectionTitle kicker="THE JOURNEY" title="五天，一眼看懂"/><div className="journey">{days.map(d=><button key={d.id} onClick={()=>switchDay(d.id)} style={{backgroundImage:`linear-gradient(90deg,rgba(10,30,45,.88),rgba(10,30,45,.2)),url(${d.hero})`}}><span>DAY {d.id} · {d.date}</span><h2>{d.title}</h2><p>{d.area}</p><i>→</i></button>)}</div></section>}
 
-    {tab==="day" && <DayView day={day} checked={checked} toggle={toggle} expanded={expanded} setExpanded={setExpanded} showReplan={showReplan} setShowReplan={setShowReplan} now={now} setNow={setNow} meeting={meeting} setMeeting={setMeeting} wait={wait} setWait={setWait} replan={replan} flightChecked={flightChecked} onExternalCheck={externalFlightCheck} onOpenSakae={openSakaeWalk}/>}
+    {tab==="day" && <DayView day={day} checked={checked} toggle={toggle} expanded={expanded} setExpanded={setExpanded} showReplan={showReplan} setShowReplan={setShowReplan} now={now} setNow={setNow} meeting={meeting} setMeeting={setMeeting} wait={wait} setWait={setWait} replan={replan} onOpenSakae={openSakaeWalk}/>}
 
-    {tab==="flights" && <section className="view pad-top"><SectionTitle kicker="FLIGHT CENTER" title="航班中心"/><p className="intro">去回程固定資料與原始行程 PDF 一致。即時欄位目前採外部查詢模式，尚未公布的航廈、櫃檯、登機門與行李轉盤不會預先填入。</p><div className="flight-list">{flights.map(f=><FlightCard key={f.id} flight={f} lastChecked={flightChecked[f.id]} onExternalCheck={externalFlightCheck}/>)}</div><section className="flight-source"><b>固定班表來源</b><p>STARLUX JX838／JX839 表定時間可由中部國際機場 2026 夏季官方班表交叉確認。</p><External href={officialTimetableUrl}>開啟官方班表</External></section><SectionTitle kicker="AIRPORT GUIDE" title="機場實用資訊"/><AirportInfo/><SectionTitle kicker="BEFORE YOU GO" title="行前準備"/><PreflightChecklist checked={checked} toggle={toggle}/></section>}
+    {tab==="flights" && <section className="view pad-top"><SectionTitle kicker="FLIGHT CENTER" title="航班中心"/><p className="intro">完整保留正式站的去回程表定資訊；即時狀態只透過航空公司與機場官方頁面查看，本站不串接航班 API。</p><div className="flight-list">{flights.map(f=><FlightCard key={f.id} flight={f}/>)}</div><section className="flight-source"><b>固定班表來源</b><p>STARLUX JX838／JX839 表定時間可由中部國際機場 2026 夏季官方班表交叉確認。</p><External href={officialTimetableUrl}>開啟官方班表</External></section><SectionTitle kicker="AIRPORT GUIDE" title="機場實用資訊"/><AirportInfo/><SectionTitle kicker="BEFORE YOU GO" title="行前準備"/><PreflightChecklist checked={checked} toggle={toggle}/></section>}
 
     {tab==="updates" && <LiveUpdates onOpenFlights={openFlightCenter}/>}
 
@@ -419,15 +421,16 @@ function VenueRoute({venue}:{venue:RouteVenue}){
   </article>
 }
 
-function DayView({day,checked,toggle,expanded,setExpanded,showReplan,setShowReplan,now,setNow,meeting,setMeeting,wait,setWait,replan,flightChecked,onExternalCheck,onOpenSakae}:{day:Day;checked:Record<string,boolean>;toggle:(k:string)=>void;expanded:string|null;setExpanded:(v:string|null)=>void;showReplan:boolean;setShowReplan:(v:boolean)=>void;now:string;setNow:(v:string)=>void;meeting:string;setMeeting:(v:string)=>void;wait:number;setWait:(v:number)=>void;replan:{must:string[];optional:string[];omit:string[];latest:string};flightChecked:Record<string,string>;onExternalCheck:(flight:Flight)=>void;onOpenSakae:(focus?:PlaceId)=>void}){
+function DayView({day,checked,toggle,expanded,setExpanded,showReplan,setShowReplan,now,setNow,meeting,setMeeting,wait,setWait,replan,onOpenSakae}:{day:Day;checked:Record<string,boolean>;toggle:(k:string)=>void;expanded:string|null;setExpanded:(v:string|null)=>void;showReplan:boolean;setShowReplan:(v:boolean)=>void;now:string;setNow:(v:string)=>void;meeting:string;setMeeting:(v:string)=>void;wait:number;setWait:(v:number)=>void;replan:{must:string[];optional:string[];omit:string[];latest:string};onOpenSakae:(focus?:PlaceId)=>void}){
   const dayMap=dayMapBundles.find(x=>x.day===day.id)!;
   const flight=flights.find(f=>f.day===day.id);
   return <section className="day-page">
     <div className="day-hero" style={{backgroundImage:`linear-gradient(180deg,rgba(8,26,42,.05),rgba(8,26,42,.86)),url(${day.hero})`}}><button className="back" onClick={()=>history.back()} aria-label="返回">‹</button><div><span className="pill light">DAY {day.id} · {day.date}</span><h2>{day.title}</h2><p>{day.area}</p></div></div>
     <div className="day-body">
-      <div className="dashboard"><section><span>下一個活動</span><b>{day.next}</b></section><section><span>集合</span><b>{day.meeting}</b></section><section><span>預估花費</span><b>{day.spend}</b></section><section><span>天氣 · 預留</span><b>—° · 降雨 —%</b></section></div>
+      <div className="dashboard"><section><span>下一個活動</span><b>{day.next}</b></section><section><span>集合</span><b>{day.meeting}</b></section><section><span>預估花費</span><b>{day.spend}</b></section><section><span>天氣來源</span><b>日本氣象廳 JMA</b></section></div>
+      <DayWeather dayId={day.id}/>
       <section className="lodging-chain"><div><span>今早出發</span><b>{day.lodging.origin}</b></div><i>→</i><div><span>前往第一站</span><b>{day.lodging.transfer}</b></div><i>→</i><div><span>今晚住宿</span><b>{day.lodging.night}</b></div></section>
-      {flight&&<><SectionTitle kicker={`${flight.direction.toUpperCase()} FLIGHT`} title={`${flight.direction}航班 ${flight.number}`}/><FlightCard flight={flight} lastChecked={flightChecked[flight.id]} onExternalCheck={onExternalCheck} compact/></>}
+      {flight&&<><SectionTitle kicker={`${flight.direction.toUpperCase()} FLIGHT`} title={`${flight.direction}航班 ${flight.number}`}/><FlightCard flight={flight} compact/></>}
       <div className="action-row"><External href={dayMap.route} className="primary">⌖ 全日多點 Google Maps</External><button className="button secondary" onClick={()=>setShowReplan(!showReplan)}>↻ 實際時間重排</button></div>
       {showReplan&&<section className="replan"><div className="replan-head"><div><span>TRIP RESCUE</span><h2>現在來得及玩什麼？</h2></div><button onClick={()=>setShowReplan(false)}>×</button></div><div className="form-grid"><label>現在時間<input type="time" value={now} onChange={e=>setNow(e.target.value)}/></label><label>最晚集合<input type="time" value={meeting} onChange={e=>setMeeting(e.target.value)}/></label><label className="wide">主要設施等待時間 <b>{wait} 分</b><input type="range" min="0" max="120" step="5" value={wait} onChange={e=>setWait(Number(e.target.value))}/></label></div><div className="plan-output"><PlanCol type="keep" title="必須保留" items={replan.must}/><PlanCol type="maybe" title="有時間再做" items={replan.optional}/><PlanCol type="skip" title="建議省略" items={replan.omit}/></div><p className="latest">最晚返回：<b>{replan.latest}</b></p></section>}
       <SectionTitle kicker="TOP THREE" title="今日三件必做"/><div className="must-list compact">{day.highlights.map((x,i)=><label key={x} className={checked[`d${day.id}-h${i}`]?"done":""}><input type="checkbox" checked={!!checked[`d${day.id}-h${i}`]} onChange={()=>toggle(`d${day.id}-h${i}`)}/><span className="number">0{i+1}</span><b>{x}</b></label>)}</div>

@@ -1,7 +1,7 @@
 {
   "name": "2026 名古屋親子團 Family Companion",
   "short_name": "名古屋親子團",
-  "description": "五天行程、地圖、購物、用餐與即時重排工具",
+  "description": "五天行程、日本氣象廳旅程天氣、官方航班查詢、地圖、購物與用餐工具",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f6f2e9",
