@@ -73,3 +73,4 @@
 .sakae-marker-drug .sakae-marker{transform:translate(-112%,-160%);background:#b74b3d}
 @media(max-width:480px){.parents-itinerary-products{grid-template-columns:1fr}.parents-store-facts{grid-template-columns:1fr}.parents-store-backup{grid-template-columns:1fr}.parents-store-backup>div:last-child{grid-template-columns:1fr 1fr}.parents-product-body dl>div{grid-template-columns:82px minmax(0,1fr)}}
 @media(max-width:380px){.parents-route-actions,.parents-card-actions{grid-template-columns:1fr}.parents-route-actions>button:last-child{grid-column:auto}.parents-store-route{grid-template-columns:1fr}.parents-store-route>i{transform:rotate(90deg)}.parents-product-body dl>div{grid-template-columns:1fr;gap:3px}.parents-store-backup>div:last-child{grid-template-columns:1fr}}
+.product-tags span.parents-badge{background:#fff0ea;color:#a03b2d;border:1px solid #efb7aa}

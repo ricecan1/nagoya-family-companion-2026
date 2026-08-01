@@ -54,21 +54,21 @@ test("keeps Day 3 walk native and preserves the fixed route order", async () => 
   assert.doesNotMatch(source, /id:"(?:seven|iga|koka|refa|bic)"/);
 });
 
-test("adds the two verified parents must-buy products without claiming branch stock", async () => {
-  const source = await readFile(new URL("../app/ParentsMustBuy.tsx", import.meta.url), "utf8");
+test("integrates both parents picks into the standard Buying Guide cards", async () => {
+  const source = await readFile(new URL("../app/TravelApp.tsx", import.meta.url), "utf8");
+  const itinerary = await readFile(new URL("../app/ParentsMustBuy.tsx", import.meta.url), "utf8");
   for (const value of [
-    "ロートジーb",
-    "4987241150175",
-    "メンソレータム リペアワン ナイトケアリップ",
-    "4987241194827",
-    "爸媽交代：低於 NT$209 才買",
-    "分店庫存需現場確認",
-    "parents-must-buy",
+    "ROHTO 樂敦 Z! 藍色包裝眼藥水",
+    "Repair ONE 夜間護唇膏",
+    "低於 NT$209 才買",
+    'tags:["爸媽指定","💊 藥妝"]',
+    'tags:["爸媽指定","💄 保養"]',
+    'id="parents-must-buy" className="must-buy-grid"',
   ]) assert.ok(source.includes(value), `missing ${value}`);
-  assert.match(source, /JPY_TWD = 0\.2076/);
-  assert.match(source, /2026\/08\/01/);
-  assert.match(source, /rel="noopener noreferrer"/);
-  assert.doesNotMatch(source, /官方顯示有庫存/);
+  assert.equal((source.match(/id:"rohto-zi-b"/g) || []).length, 1);
+  assert.equal((source.match(/id:"repair-one-night-care"/g) || []).length, 1);
+  assert.doesNotMatch(source, /ParentsMustBuySection/);
+  assert.doesNotMatch(itinerary, /爸媽指定｜一定要買到|JAN Code|依查證日匯率估算|ParentsMustBuySection/);
   for (const image of ["rohto-zi-b.webp", "repair-one-night-care-lip.webp"]) {
     const bytes = await readFile(new URL(`../public/images/parents-must-buy/${image}`, import.meta.url));
     assert.ok(bytes.length > 50_000, `${image} should remain legible when enlarged`);
