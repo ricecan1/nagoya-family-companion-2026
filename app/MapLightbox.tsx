@@ -88,7 +88,7 @@ export default function MapLightbox({
     <div className="map-lightbox" role="dialog" aria-modal="true" aria-label={`${title} 放大檢視`}>
       <div className="map-lightbox-head">
         <div><span>PINCH TO ZOOM</span><b>{title}</b></div>
-        <button onClick={onClose} aria-label="關閉放大地圖">×</button>
+        <button onClick={onClose} aria-label="關閉放大圖片">×</button>
       </div>
       <div
         className="map-lightbox-stage"
@@ -110,7 +110,7 @@ export default function MapLightbox({
           style={{ transform: `translate3d(${view.x}px,${view.y}px,0) scale(${view.scale})` }}
         />
       </div>
-      <div className="map-lightbox-tools" aria-label="地圖縮放控制">
+      <div className="map-lightbox-tools" aria-label="圖片縮放控制">
         <button onClick={() => zoom(-0.5)} aria-label="縮小">−</button>
         <button onClick={reset}>重設</button>
         <button onClick={() => zoom(0.5)} aria-label="放大">＋</button>

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { LayerGroup, Map as LeafletMap, Marker } from "leaflet";
 
 type Filter = "今日路線" | "文具／小物" | "IP／角色" | "女兒想逛" | "媽媽想逛" | "MUJI" | "旅行用品" | "晚餐" | "全部";
-type PlaceId = "hilton" | "loft" | "parco" | "hands" | "maruei" | "okafuji" | "norisuke";
+type PlaceId = "hilton" | "drug" | "loft" | "parco" | "hands" | "maruei" | "okafuji" | "norisuke";
 type Place = {
   id: PlaceId;
   label: string;
@@ -26,7 +26,8 @@ const filters: Filter[] = ["今日路線", "文具／小物", "IP／角色", "�
 
 const places: Place[] = [
   { id:"hilton",label:"HILTON",name:"Hilton Nagoya｜名古屋希爾頓",lat:35.16755,lng:136.89451,time:"15:30 出發",walk:"散策起點／晚餐後返回",summary:"入住、整理隨身物品後出發；約 21:00 從 おか冨士 步行返回。",address:"愛知県名古屋市中区栄1-3-3",floors:["1F 大廳集合"],categories:["今日路線"],routeNumber:"1／7" },
-  { id:"loft",label:"LOFT",name:"榮 LOFT｜栄ロフト",lat:35.168528,lng:136.906309,time:"15:55–17:10",walk:"Hilton 起步約 20–25 分",summary:"美容、生活、文具與角色小物依樓層由下往上逛。",address:"愛知県名古屋市中区栄3-4-5 SAKAE NOVA 3–6F",floors:["3F｜美容健康雜貨、日系保養、美容工具","4F｜生活雜貨、旅行用品、收納用品","5F｜日本文具、貼紙、手帳、筆記本","6F｜角色商品、趣味雜貨、快閃商品、女兒喜歡的小物"],categories:["今日路線","文具／小物","IP／角色","女兒想逛","媽媽想逛","旅行用品"],routeNumber:"2" },
+  { id:"drug",label:"藥妝必買",name:"藥 Matsumoto Kiyoshi 榮 Skyle 店｜薬 マツモトキヨシ 栄スカイル店",lat:35.16872,lng:136.90574,time:"16:00–16:20（併入 LOFT 時段）",walk:"Hilton 起步約 20–25 分；買完同棟搭電梯至 LOFT 約 1–2 分",summary:"先找爸媽指定的ロートジーb與リペアワン ナイトケアリップ；出示附件照片、日文名稱與 JAN。兩項分店庫存都需現場確認。",address:"愛知県名古屋市中区栄3-4-5 栄スカイルB2F",floors:["B2F｜藥 マツモトキヨシ","榮站／榮町站｜Sakaechika 7 號出口；地下街 C 通道直連","營業｜10:00–20:00","備用｜ココカラファイン 名古屋栄店（PARCO 東館步行約 3 分）"],categories:["今日路線","媽媽想逛","旅行用品"],routeNumber:"2A" },
+  { id:"loft",label:"LOFT",name:"榮 LOFT｜栄ロフト",lat:35.168528,lng:136.906309,time:"15:55–17:10（含 B2 藥妝 20 分）",walk:"Matsumoto Kiyoshi 同棟 B2 搭電梯至 3–6F 約 1–2 分",summary:"美容、生活、文具與角色小物依樓層由下往上逛；爸媽藥妝採買包含在原自由購物時段內。",address:"愛知県名古屋市中区栄3-4-5 SAKAE NOVA 3–6F",floors:["3F｜美容健康雜貨、日系保養、美容工具","4F｜生活雜貨、旅行用品、收納用品","5F｜日本文具、貼紙、手帳、筆記本","6F｜角色商品、趣味雜貨、快閃商品、女兒喜歡的小物"],categories:["今日路線","文具／小物","IP／角色","女兒想逛","媽媽想逛","旅行用品"],routeNumber:"2B" },
   { id:"parco",label:"PARCO",name:"名古屋 PARCO 東館｜名古屋パルコ東館",lat:35.163556,lng:136.908091,time:"17:20–18:30",walk:"LOFT 起步約 8–12 分",summary:"標記位於東館，只逛小物、文創、IP 與角色類商品。",address:"愛知県名古屋市中区栄3-29-1",floors:["東館 2F｜Pokémon Center Nagoya","東館 3F｜KIDDY LAND、ちいかわらんど","東館 4F｜IP 商品、角色雜貨、快閃店"],categories:["今日路線","文具／小物","IP／角色","女兒想逛"],routeNumber:"3" },
   { id:"hands",label:"HANDS",name:"Hands 名古屋松坂屋店｜ハンズ名古屋松坂屋店",lat:35.16454,lng:136.90787,time:"18:35–19:10",walk:"PARCO 起步約 5–7 分",summary:"標記位於松坂屋南館；只安排南館 B1，不繞行其他樓層。",address:"愛知県名古屋市中区栄3-16-1 松坂屋名古屋店 南館B1",floors:["南館 B1｜文具、貼紙與卡片、趣味雜貨","南館 B1｜旅行收納、防磨腳用品、夏季降溫用品","南館 B1｜護手霜與足部用品、美容工具","南館 B1｜便攜刮鬍刀、手機與日用小物"],categories:["今日路線","文具／小物","媽媽想逛","旅行用品"],routeNumber:"4" },
   { id:"maruei",label:"MUJI",name:"MARUEI Galleria／MUJI",lat:35.16837,lng:136.905178,time:"19:20–19:45",walk:"Hands 起步約 10–12 分",summary:"全程只安排這一次，19:45 準時離開前往已預約晚餐。",address:"愛知県名古屋市中区栄3-3-1",floors:["2F MUJI｜文具、零食、旅行收納、日用品、臨時補給","19:45｜準時離開，直接步行前往御園座塔 1F"],categories:["今日路線","文具／小物","媽媽想逛","MUJI","旅行用品"],routeNumber:"5" },
@@ -35,7 +36,7 @@ const places: Place[] = [
 ];
 
 const placeById = Object.fromEntries(places.map((place) => [place.id, place])) as Record<PlaceId, Place>;
-const routeIds: PlaceId[] = ["hilton", "loft", "parco", "hands", "maruei", "okafuji", "hilton"];
+const routeIds: PlaceId[] = ["hilton", "drug", "loft", "parco", "hands", "maruei", "okafuji", "hilton"];
 const mapQuery = (place: Place) => `${place.name} ${place.address}`;
 const searchUrl = (place: Place) => place.directUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery(place))}`;
 const navigationUrl = (place: Place) => place.directUrl || `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${place.lat},${place.lng}`)}&travelmode=walking`;
@@ -48,6 +49,8 @@ const fullWalkUrl = directionsUrl(routeIds);
 const dinnerWalkUrl = directionsUrl(["maruei", "okafuji", "hilton"]);
 
 const shoppingRows: { item: string; placeName: string; floor: string; focus?: PlaceId }[] = [
+  { item:"ロートジーb 12mL｜JAN 4987241150175",placeName:"Matsumoto Kiyoshi 榮 Skyle 店",floor:"Skyle B2F",focus:"drug" },
+  { item:"リペアワン ナイトケアリップ 8g｜JAN 4987241194827",placeName:"Matsumoto Kiyoshi 榮 Skyle 店",floor:"Skyle B2F",focus:"drug" },
   { item:"伊賀限定忍者小物",placeName:"伊賀流忍者博物館 Museum Shop 忍",floor:"Museum Shop 忍／景點商店" },
   { item:"伊賀小型限定忍者商品",placeName:"伊賀流忍者博物館 Museum Shop 忍",floor:"Museum Shop 忍／景點商店" },
   { item:"忍者 T-shirt／書籤／圖書",placeName:"伊賀流忍者博物館 Museum Shop 忍",floor:"Museum Shop 忍／景點商店" },
@@ -68,7 +71,7 @@ export function SakaeEveningEntry({ onOpen }: { onOpen: (focus?: PlaceId) => voi
       <div className="sakae-entry-head">
         <span>DAY 3 · EVENING WALK</span>
         <h2>榮區晚間自由活動</h2>
-        <p>19:45 離開 MARUEI，20:00 依預約前往鰻う おか冨士；鰻のノリスケ只保留為備選。</p>
+        <p>16:00–16:20 在 LOFT 同棟 B2 完成爸媽指定藥妝；19:45 離開 MARUEI，20:00 依預約前往鰻う おか冨士；鰻のノリスケ只保留為備選。</p>
         <button className="button primary sakae-open" onClick={() => onOpen()}>開啟榮區互動散策地圖 <b>→</b></button>
       </div>
       <div className="where-to-buy">
@@ -121,7 +124,7 @@ export function SakaeWalkOverlay({ focus, onBack }: { focus?: PlaceId; onBack: (
         if (tileErrors.current >= 4) setMapFailed(true);
       });
       tileLayer.addTo(map);
-      L.polyline(["hilton","loft","parco","hands","maruei"].map((id) => [placeById[id as PlaceId].lat,placeById[id as PlaceId].lng]), { color:"#365f7d",weight:6,opacity:.92,dashArray:"10 8" }).addTo(map);
+      L.polyline(["hilton","drug","loft","parco","hands","maruei"].map((id) => [placeById[id as PlaceId].lat,placeById[id as PlaceId].lng]), { color:"#365f7d",weight:6,opacity:.92,dashArray:"10 8" }).addTo(map);
       L.polyline(["maruei","okafuji"].map((id) => [placeById[id as PlaceId].lat,placeById[id as PlaceId].lng]), { color:"#d67a2f",weight:7,opacity:.95 }).addTo(map);
       L.polyline(["okafuji","hilton"].map((id) => [placeById[id as PlaceId].lat,placeById[id as PlaceId].lng]), { color:"#2f7757",weight:6,opacity:.95,dashArray:"10 8" }).addTo(map);
       const markerLayer = L.layerGroup().addTo(map);
@@ -182,8 +185,8 @@ export function SakaeWalkOverlay({ focus, onBack }: { focus?: PlaceId; onBack: (
       <div className="sakae-walk-body">
         <section className="sakae-route-summary">
           <span>正式主路線 · 20:00 已預約</span>
-          <h2>Hilton → LOFT → PARCO → Hands → MUJI → おか冨士 → Hilton</h2>
-          <p>15:30 從 Hilton 出發；19:45 離開 MARUEI Galleria／MUJI，約 19:55 抵達 おか冨士，20:00–21:00 晚餐後步行回 Hilton。NORISUKE 只作備選。</p>
+          <h2>Hilton → 爸媽藥妝 → LOFT → PARCO → Hands → MUJI → おか冨士 → Hilton</h2>
+          <p>15:30 從 Hilton 出發；16:00–16:20 在 LOFT 同棟 B2 完成爸媽藥妝，時間已包含在原 LOFT 自由購物時段。19:45 離開 MARUEI Galleria／MUJI，約 19:55 抵達 おか冨士，20:00–21:00 晚餐後步行回 Hilton。NORISUKE 只作備選。</p>
           <div className="sakae-directions">
             <a className="button primary" href={fullWalkUrl} target="_blank" rel="noopener noreferrer">Google Maps 開啟完整散策 <span>↗</span></a>
             <a className="button secondary" href={dinnerWalkUrl} target="_blank" rel="noopener noreferrer">開啟晚餐與回飯店路線 <span>↗</span></a>
@@ -215,11 +218,11 @@ export function SakaeWalkOverlay({ focus, onBack }: { focus?: PlaceId; onBack: (
 
         <section className="sakae-timeline">
           <div><span>TIME PLAN</span><h2>完整時間路線</h2></div>
-          {["hilton","loft","parco","hands","maruei","okafuji"].map((id, index) => {
+          {["hilton","drug","loft","parco","hands","maruei","okafuji"].map((id, index) => {
             const place = placeById[id as PlaceId];
             return <button key={id} onClick={() => setSelected(place.id)}><i>{String(index+1).padStart(2,"0")}</i><span><b>{place.time}</b><strong>{place.name}</strong><small>{place.walk}</small></span></button>;
           })}
-          <button onClick={() => setSelected("hilton")}><i>07</i><span><b>約 21:00</b><strong>步行回 Hilton Nagoya</strong><small>おか冨士起步約 6–8 分</small></span></button>
+          <button onClick={() => setSelected("hilton")}><i>08</i><span><b>約 21:00</b><strong>步行回 Hilton Nagoya</strong><small>おか冨士起步約 6–8 分</small></span></button>
         </section>
 
         <section className="sakae-place-grid">

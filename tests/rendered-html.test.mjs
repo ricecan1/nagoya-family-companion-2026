@@ -27,11 +27,11 @@ test("server-renders the Family Companion shell", async () => {
 test("keeps Day 3 walk native and preserves the fixed route order", async () => {
   const source = await readFile(new URL("../app/Day3SakaeWalk.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(source, /iframe|day3_sakae_specialty_walk_interactive_v7_okafuji\.html/);
-  assert.match(source, /"hilton", "loft", "parco", "hands", "maruei", "okafuji", "hilton"/);
+  assert.match(source, /"hilton", "drug", "loft", "parco", "hands", "maruei", "okafuji", "hilton"/);
   assert.match(source, /directionsUrl\(\["maruei", "okafuji", "hilton"\]\)/);
   assert.match(source, /travelmode=walking/);
   assert.doesNotMatch(source, /optimize:true|optimize%3Atrue/);
-  for (const label of ["HILTON","LOFT","PARCO","HANDS","MUJI","OKAFUJI","NORISUKE（備選）"]) {
+  for (const label of ["HILTON","藥妝必買","LOFT","PARCO","HANDS","MUJI","OKAFUJI","NORISUKE（備選）"]) {
     assert.match(source, new RegExp(label.replace(/[（）]/g, "\\$&")));
   }
   for (const filter of ["今日路線","文具／小物","IP／角色","女兒想逛","媽媽想逛","MUJI","旅行用品","晚餐","全部"]) {
@@ -52,6 +52,27 @@ test("keeps Day 3 walk native and preserves the fixed route order", async () => 
   assert.match(source, /彩色線為停靠順序；實際道路與轉彎請使用 Google Maps 步行導航。/);
   assert.doesNotMatch(source, /35\.1677,lng:136\.89986|to_okafuji|return_hotel/);
   assert.doesNotMatch(source, /id:"(?:seven|iga|koka|refa|bic)"/);
+});
+
+test("adds the two verified parents must-buy products without claiming branch stock", async () => {
+  const source = await readFile(new URL("../app/ParentsMustBuy.tsx", import.meta.url), "utf8");
+  for (const value of [
+    "ロートジーb",
+    "4987241150175",
+    "メンソレータム リペアワン ナイトケアリップ",
+    "4987241194827",
+    "爸媽交代：低於 NT$209 才買",
+    "分店庫存需現場確認",
+    "parents-must-buy",
+  ]) assert.ok(source.includes(value), `missing ${value}`);
+  assert.match(source, /JPY_TWD = 0\.2076/);
+  assert.match(source, /2026\/08\/01/);
+  assert.match(source, /rel="noopener noreferrer"/);
+  assert.doesNotMatch(source, /官方顯示有庫存/);
+  for (const image of ["rohto-zi-b.webp", "repair-one-night-care-lip.webp"]) {
+    const bytes = await readFile(new URL(`../public/images/parents-must-buy/${image}`, import.meta.url));
+    assert.ok(bytes.length > 50_000, `${image} should remain legible when enlarged`);
+  }
 });
 
 test("uses exact uploaded route artwork and current official pages", async () => {
