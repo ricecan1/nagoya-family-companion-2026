@@ -77,20 +77,24 @@ test("integrates both parents picks into the standard Buying Guide cards", async
 
 test("uses exact uploaded route artwork and current official pages", async () => {
   const expected = new Map([
-    ["suzuka_route.png","6ab9f1948ae45f61458592cbcec88849f9edfea657b65383b98bb561c44d9ddb"],
-    ["koka_route.png","8b9065e04c3710216a9e7461a4577fc00698ecc150187aa82774cef3562b5b57"],
-    ["legoland_route_new.png","4e97c2bd3d23855182ec5c59bfd355a9b1d62935efff25046d58add2b774fd7f"],
-    ["mitsui_outlet_route.png","6ede6c1f36634bd683b5389aab71e5e3fb3d049920550f0467c5aa44b426bcd3"],
-    ["minamichita_route.png","6c5a7d14fda07e14fe32b3e9ad009df0052fab95b1568d5ad66fe78faae1ee28"],
+    ["assets/maps/suzuka-route-new.png","12102c8d2813f02e5b29265042f906da34da04007d774cae6988afe1906aa55a"],
+    ["maps/koka_route.png","8b9065e04c3710216a9e7461a4577fc00698ecc150187aa82774cef3562b5b57"],
+    ["maps/legoland_route_new.png","4e97c2bd3d23855182ec5c59bfd355a9b1d62935efff25046d58add2b774fd7f"],
+    ["maps/mitsui_outlet_route.png","6ede6c1f36634bd683b5389aab71e5e3fb3d049920550f0467c5aa44b426bcd3"],
+    ["maps/minamichita_route.png","6c5a7d14fda07e14fe32b3e9ad009df0052fab95b1568d5ad66fe78faae1ee28"],
   ]);
   for (const [name, expectedHash] of expected) {
-    const bytes = await readFile(new URL(`../public/maps/${name}`, import.meta.url));
+    const bytes = await readFile(new URL(`../public/${name}`, import.meta.url));
     assert.equal(createHash("sha256").update(bytes).digest("hex"), expectedHash);
   }
 
+  const suzukaPdf = await readFile(new URL("../public/assets/maps/suzuka-mp-guide-zh.pdf", import.meta.url));
+  assert.equal(suzukaPdf.length, 4_887_426);
+  assert.equal(createHash("sha256").update(suzukaPdf).digest("hex"), "ecb9f37d6ae7909ce94c6cf1a0df8e457add55e7d3a83e17d876e71e4d5b2c29");
+
   const source = await readFile(new URL("../app/TravelApp.tsx", import.meta.url), "utf8");
   for (const url of [
-    "https://www.suzukacircuit.jp/map_s/",
+    "https://www.suzukacircuit.jp/park/",
     "https://koka.ninpou.jp/about.html",
     "https://www.legoland.jp/resort-guide/legoland/resort-map/",
     "https://mitsui-shopping-park.com/en/mop/nagashima/search/floor1f.html",
@@ -100,6 +104,14 @@ test("uses exact uploaded route artwork and current official pages", async () =>
   assert.match(source, /此為依官方地圖製作的建議路線；實際設施、開放時間與現場動線以園區公告為準。/);
   assert.match(source, /09:00–15:00 建議路線｜導遊確認不需購買 Pass｜15:00 集合離園/);
   assert.match(source, /查看原始樂園地圖/);
+  assert.match(source, /點擊地圖可全螢幕開啟，並可用兩指放大縮小/);
+  assert.match(source, /開啟鈴鹿官方完整 PDF 地圖/);
+  assert.match(source, /https:\/\/platinumaps\.jp\/d\/suzukacircuit_park\?floor=G/);
+  assert.match(source, /"3 測試飛行員","1 酷奇拉駕校","2 滴答電車"/);
+  assert.match(source, /"26 本田賽車展覽館","27 賽車場摩天輪"/);
+  assert.match(source, /28 賽道挑戰者未預約，不列入/);
+  assert.doesNotMatch(source, /Circuit Challenger|Putti Town Kitchen|Moto Fighter/);
+  assert.match(source, /venue\.id==="legoland"\|\|venue\.id==="suzuka"/);
   assert.match(source, /"駕駛學校","海岸巡邏總部","凱的空中射擊","水花大戰","失落王國","潛水艇探險","迷你大陸"/);
   assert.match(source, /"The Dragon","Dragon’s Apprentice","Flying NINJAGO","旋轉衝浪類設施"/);
   const officialLegoland = await readFile(new URL("../public/maps/legoland_parkmap_20260710_zh_hant.webp", import.meta.url));
