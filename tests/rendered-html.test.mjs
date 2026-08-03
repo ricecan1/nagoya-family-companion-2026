@@ -79,7 +79,7 @@ test("uses exact uploaded route artwork and current official pages", async () =>
   const expected = new Map([
     ["suzuka_route.png","6ab9f1948ae45f61458592cbcec88849f9edfea657b65383b98bb561c44d9ddb"],
     ["koka_route.png","8b9065e04c3710216a9e7461a4577fc00698ecc150187aa82774cef3562b5b57"],
-    ["legoland_route.png","d8ff6dbe27f81fca34ec021bc7ce920b4d9072ac2fbb3f2a5f982258361931c8"],
+    ["legoland_route_new.png","4e97c2bd3d23855182ec5c59bfd355a9b1d62935efff25046d58add2b774fd7f"],
     ["mitsui_outlet_route.png","6ede6c1f36634bd683b5389aab71e5e3fb3d049920550f0467c5aa44b426bcd3"],
     ["minamichita_route.png","6c5a7d14fda07e14fe32b3e9ad009df0052fab95b1568d5ad66fe78faae1ee28"],
   ]);
@@ -98,6 +98,17 @@ test("uses exact uploaded route artwork and current official pages", async () =>
   ]) assert.match(source, new RegExp(url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   assert.match(source, /target="_blank" rel="noopener noreferrer"/);
   assert.match(source, /此為依官方地圖製作的建議路線；實際設施、開放時間與現場動線以園區公告為準。/);
+  assert.match(source, /09:00–15:00 建議路線｜導遊確認不需購買 Pass｜15:00 集合離園/);
+  assert.match(source, /查看原始樂園地圖/);
+  assert.match(source, /"駕駛學校","海岸巡邏總部","凱的空中射擊","水花大戰","失落王國","潛水艇探險","迷你大陸"/);
+  assert.match(source, /"The Dragon","Dragon’s Apprentice","Flying NINJAGO","旋轉衝浪類設施"/);
+  const officialLegoland = await readFile(new URL("../public/maps/legoland_parkmap_20260710_zh_hant.webp", import.meta.url));
+  assert.equal(createHash("sha256").update(officialLegoland).digest("hex"), "0b614888541964d48b93caad22250cd279b42b048d45f56646b1f86c1bb6dc9c");
+  const viewer = await readFile(new URL("../app/LegolandImageViewer.tsx", import.meta.url), "utf8");
+  assert.match(viewer, /react-zoom-pan-pinch/);
+  assert.match(viewer, /TransformWrapper/);
+  assert.match(viewer, /centerOnInit/);
+  assert.match(viewer, /document\.body\.style\.position = "fixed"/);
   const layout = await readFile(new URL("../app/layout.tsx", import.meta.url), "utf8");
   assert.match(layout, /apple-mobile-web-app-capable/);
 });
