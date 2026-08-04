@@ -1,0 +1,33 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+PRODID:-//Nagoya Family Companion 2026//Reservation Center//ZH-TW
+X-WR-CALNAME:抵達科學館後先領極寒實驗室整理券
+X-WR-TIMEZONE:Asia/Tokyo
+BEGIN:VTIMEZONE
+TZID:Asia/Tokyo
+X-LIC-LOCATION:Asia/Tokyo
+BEGIN:STANDARD
+TZOFFSETFROM:+0900
+TZOFFSETTO:+0900
+TZNAME:JST
+DTSTART:19700101T000000
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:science-cold-lab-2026@nagoya-family-companion
+DTSTAMP:20260805T000000Z
+DTSTART;TZID=Asia/Tokyo:20260812T150000
+DTEND;TZID=Asia/Tokyo:20260812T151500
+SUMMARY:抵達科學館後先領極寒實驗室整理券
+DESCRIPTION:原行程未列科學館確切抵達時刻，因此不推算車程；於既有 15:00 LEGOLAND 集合離園節點提醒。抵達後全家先到理工館 5F 極寒實驗室旁領券。每人需親自領一張，先到先得。\n顯示時區：日本時間\n官方時刻表：https://www.ncsm.city.nagoya.jp/visit/visitors_guide/schedule.html
+LOCATION:名古屋市科學館｜理工館 5F 極寒實驗室旁
+URL:https://www.ncsm.city.nagoya.jp/visit/visitors_guide/schedule.html
+BEGIN:VALARM
+TRIGGER:-PT10M
+ACTION:DISPLAY
+DESCRIPTION:抵達科學館後先領極寒實驗室整理券
+END:VALARM
+END:VEVENT
+END:VCALENDAR

@@ -1,0 +1,33 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+PRODID:-//Nagoya Family Companion 2026//Reservation Center//ZH-TW
+X-WR-CALNAME:確認 Chiikawaland 8/11 入店整理券
+X-WR-TIMEZONE:Asia/Taipei
+BEGIN:VTIMEZONE
+TZID:Asia/Taipei
+X-LIC-LOCATION:Asia/Taipei
+BEGIN:STANDARD
+TZOFFSETFROM:+0800
+TZOFFSETTO:+0800
+TZNAME:CST
+DTSTART:19700101T000000
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:chiikawaland-nagoya-2026@nagoya-family-companion
+DTSTAMP:20260805T000000Z
+DTSTART;TZID=Asia/Taipei:20260807T200000
+DTEND;TZID=Asia/Taipei:20260807T201500
+SUMMARY:確認 Chiikawaland 8/11 入店整理券
+DESCRIPTION:再次確認名古屋 PARCO Chiikawaland 8/11 是否已公布事前入店預約；如已開放，由官方頁面申請。\n顯示時區：台灣時間\n官方預約網址：https://chiikawa-info.jp/chiikawaland/nagoya/
+LOCATION:台灣｜線上確認
+URL:https://chiikawa-info.jp/chiikawaland/nagoya/
+BEGIN:VALARM
+TRIGGER:-PT10M
+ACTION:DISPLAY
+DESCRIPTION:確認 Chiikawaland 8/11 入店整理券
+END:VALARM
+END:VEVENT
+END:VCALENDAR
