@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import MapLightbox from "./MapLightbox";
 import LegolandImageViewer from "./LegolandImageViewer";
 import { SakaeEveningEntry, SakaeWalkOverlay, type PlaceId } from "./Day3SakaeWalk";
+import PackingChecklist from "./PackingChecklist";
 import { DayWeather, JourneyWeather } from "./WeatherPanel";
 
 type Stop = { name: string; meta: string; image: string; rating: string; child: string; family: string; queue: string; detail: string; facts?:{label:string;value:string}[]; warning?:string; map?: string; official?: string; fixed?: boolean };
@@ -252,6 +253,19 @@ const airlineStatusUrl="https://www.starlux-airlines.com/zh-TW/flight-status";
 const airlineCheckinUrl="https://www.starlux-airlines.com/zh-TW/check-in-fly/travel-information/check-in-options/airport-check-in";
 const officialTimetableUrl="https://www.centrair.jp/assets/doc/en/corporate/business/timetable_en.pdf";
 const preflightChecklist=["護照","機票與訂位資料","Visit Japan Web","旅遊保險","eSIM／網路","日圓與信用卡","行動電源","兒童用品","常備藥品","飯店與預約確認","回程行李重量確認"];
+const FLIGHT_FINAL_CHECK_STORAGE_KEY="nagoya-flight-final-check-v1";
+const flightFinalCheckItems=[
+  {id:"passports",label:"護照 ×3"},
+  {id:"wallet",label:"錢包、日幣及信用卡"},
+  {id:"phones",label:"手機"},
+  {id:"internet",label:"網路卡／eSIM"},
+  {id:"power-bank",label:"行動電源〔不可托運〕"},
+  {id:"pang-medicine",label:"胖胖當日藥物"},
+  {id:"vomit-bags",label:"嘔吐袋"},
+  {id:"pang-clothes",label:"胖胖備用衣物"},
+  {id:"insurance",label:"旅平險及不便險資料"},
+  {id:"carry-on-devices",label:"手機、相機與行動電源均已放入隨身行李"}
+] as const;
 
 const statusMeta={done:{label:"已完成預約",icon:"✓"},todo:{label:"待確認／未完成",icon:"!"},optional:{label:"選配預約",icon:"＋"},none:{label:"無須預約",icon:"○"}};
 const calendarUrl=(r:Reservation,provider:"google"|"outlook")=>{const title=encodeURIComponent(`${r.day} ${r.title}`),detail=encodeURIComponent(`${r.note}\n官方：${r.official}`),location=encodeURIComponent(r.title);return provider==="google"?`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${r.start}/${r.end}&details=${detail}&location=${location}`:`https://outlook.live.com/calendar/0/deeplink/compose?subject=${title}&startdt=${r.start}&enddt=${r.end}&body=${detail}&location=${location}`};
@@ -296,6 +310,56 @@ function FlightMini({flight,onOpen}:{flight:Flight;onOpen:()=>void}){return <art
 
 function PreflightChecklist({checked,toggle}:{checked:Record<string,boolean>;toggle:(key:string)=>void}){return <section className="preflight-card"><div className="preflight-head"><span>READY TO FLY</span><h2>行前 Checklist</h2><p>勾選結果儲存在這支手機的瀏覽器中，重新整理不會清空。</p></div><div className="checklist">{preflightChecklist.map((item,i)=>{const key=`preflight-${i}`;return <label key={item} className={checked[key]?"done":""}><input type="checkbox" checked={!!checked[key]} onChange={()=>toggle(key)}/><span>✓</span><b>{item}</b></label>})}</div></section>}
 
+function FlightFinalCheck({onOpenPacking}:{onOpenPacking:()=>void}){
+  const [checked,setChecked]=useState<Record<string,boolean>>({});
+  const [ready,setReady]=useState(false);
+
+  useEffect(()=>{
+    const timer=window.setTimeout(()=>{
+      let next:Record<string,boolean>={};
+      try{
+        const saved=localStorage.getItem(FLIGHT_FINAL_CHECK_STORAGE_KEY);
+        if(saved){
+          const parsed=JSON.parse(saved);
+          if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed)) next=Object.fromEntries(Object.entries(parsed).filter(([,value])=>typeof value==="boolean"));
+        }else{
+          const legacyRaw=localStorage.getItem("nagoya-checks");
+          if(legacyRaw){
+            const legacy=JSON.parse(legacyRaw);
+            if(legacy&&typeof legacy==="object"&&!Array.isArray(legacy)){
+              next={
+                passports:legacy["preflight-0"]===true,
+                insurance:legacy["preflight-3"]===true,
+                internet:legacy["preflight-4"]===true,
+                wallet:legacy["preflight-5"]===true,
+                "power-bank":legacy["preflight-6"]===true
+              };
+              const cleaned=Object.fromEntries(Object.entries(legacy).filter(([key])=>!key.startsWith("preflight-")));
+              localStorage.setItem("nagoya-checks",JSON.stringify(cleaned));
+            }
+          }
+        }
+      }catch{
+        next={};
+      }
+      setChecked(next);
+      setReady(true);
+    },0);
+    return()=>window.clearTimeout(timer);
+  },[]);
+
+  useEffect(()=>{
+    if(!ready)return;
+    try{localStorage.setItem(FLIGHT_FINAL_CHECK_STORAGE_KEY,JSON.stringify(checked))}catch{}
+  },[checked,ready]);
+
+  return <section className="preflight-card final-check-card" id="flight-final-check" aria-labelledby="flight-final-check-title">
+    <div className="preflight-head"><span>FINAL CABIN CHECK</span><h2 id="flight-final-check-title">登機前最後確認</h2><p>僅確認當天需隨身攜帶及不可托運的物品。完整整理請前往「行李清單」。</p></div>
+    <div className="checklist">{flightFinalCheckItems.map(item=><label key={item.id} className={checked[item.id]?"done":""}><input type="checkbox" checked={!!checked[item.id]} onChange={()=>setChecked(current=>({...current,[item.id]:!current[item.id]}))}/><span>✓</span><b>{item.label}</b></label>)}</div>
+    <button type="button" className="button secondary packing-link-button" onClick={onOpenPacking}>查看完整行李清單 <span>→</span></button>
+  </section>
+}
+
 function DepartureDashboard({flight,mode,onOpen,checked,toggle}:{flight:Flight;mode:string;onOpen:()=>void;checked:Record<string,boolean>;toggle:(key:string)=>void}){return <section className="departure-dashboard"><div className="departure-label"><span>DEPARTURE DASHBOARD</span><b>{mode}</b></div><div className="departure-flight"><StarluxLogo/><div><span>{flight.direction}航班</span><h2>{flight.number}</h2><p>{flight.date} · {flight.originCode} {flight.departure} → {flight.destinationCode} {flight.arrival}</p></div></div><div className="departure-stats"><div><span>建議抵達機場</span><b>{flight.recommendedArrival}</b><small>表定起飛前 3 小時</small></div><div><span>即時狀態</span><b>尚未開放</b><small>不顯示推測資料</small></div></div><div className="departure-actions"><External href={flight.airportNav} className="primary">導航至{flight.originCode}機場</External><button className="button secondary" onClick={onOpen}>航班資訊入口 <span>→</span></button></div><details className="dashboard-checklist"><summary>行前檢查入口 <span>＋</span></summary><PreflightChecklist checked={checked} toggle={toggle}/></details></section>}
 
 function AirportInfo(){return <div className="airport-grid">
@@ -309,6 +373,7 @@ export default function TravelApp(){
   const [tab,setTab] = useState("today");
   const [dayId,setDayId] = useState(1);
   const [checked,setChecked] = useState<Record<string,boolean>>({});
+  const [checksReady,setChecksReady] = useState(false);
   const [expanded,setExpanded] = useState<string|null>(null);
   const [rate,setRate] = useState(0.22);
   const [showReplan,setShowReplan] = useState(false);
@@ -319,15 +384,31 @@ export default function TravelApp(){
   const [toast,setToast] = useState("");
   const [shopCategory,setShopCategory] = useState<(typeof shoppingCategories)[number]>("⭐ 我的必買 Shopping List");
   const [sakaeWalk,setSakaeWalk] = useState<{focus?:PlaceId}|null>(null);
+  const navRef=useRef<HTMLElement|null>(null);
   const day = days.find(d=>d.id===dayId)!;
   const tripState=useMemo(()=>getTokyoTripState(),[]);
 
   useEffect(()=>{
-    const saved=localStorage.getItem("nagoya-checks"); if(saved) setChecked(JSON.parse(saved));
-    if(window.location.hash==="#parents-must-buy"){
-      setTab("guide");
-      window.setTimeout(()=>document.getElementById("parents-must-buy")?.scrollIntoView(),0);
-    }
+    const hydrateTimer=window.setTimeout(()=>{
+      try{
+        const saved=localStorage.getItem("nagoya-checks");
+        if(saved){const parsed=JSON.parse(saved);if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed))setChecked(parsed)}
+      }catch{}
+      setChecksReady(true);
+      const hash=window.location.hash;
+      if(hash==="#parents-must-buy"){
+        setTab("guide");
+        window.setTimeout(()=>document.getElementById("parents-must-buy")?.scrollIntoView(),0);
+      }else if(["#checklist","#preflight-checklist","#flight-final-check"].includes(hash)){
+        setTab("flights");
+        window.setTimeout(()=>document.getElementById("flight-final-check")?.scrollIntoView({block:"start"}),0);
+      }else if(hash==="#packing-checklist"){
+        setTab("packing");
+      }else{
+        const route=hash.slice(1);
+        if(["today","days","flights","packing","updates","maps","reservations","guide"].includes(route))setTab(route);
+      }
+    },0);
     if("serviceWorker" in navigator){
       if(process.env.NODE_ENV==="production") navigator.serviceWorker.register("/sw.js").catch(()=>{});
       else {
@@ -335,14 +416,18 @@ export default function TravelApp(){
         if("caches" in window) caches.keys().then(keys=>keys.forEach(key=>caches.delete(key))).catch(()=>{});
       }
     }
-    const h=(e:any)=>{e.preventDefault();setInstall(e)}; window.addEventListener("beforeinstallprompt",h); return()=>window.removeEventListener("beforeinstallprompt",h);
+    const h=(e:any)=>{e.preventDefault();setInstall(e)};
+    window.addEventListener("beforeinstallprompt",h);
+    return()=>{window.clearTimeout(hydrateTimer);window.removeEventListener("beforeinstallprompt",h)};
   },[]);
-  useEffect(()=>{localStorage.setItem("nagoya-checks",JSON.stringify(checked))},[checked]);
+  useEffect(()=>{if(checksReady)try{localStorage.setItem("nagoya-checks",JSON.stringify(checked))}catch{}},[checked,checksReady]);
   useEffect(()=>{ if(toast){const t=setTimeout(()=>setToast(""),2200);return()=>clearTimeout(t)} },[toast]);
 
-  const switchDay=(id:number)=>{setDayId(id);setNow(id===4?"09:00":"13:30");setMeeting(id===4?"15:00":id===2||id===5?"16:30":"17:00");setTab("day");window.scrollTo({top:0,behavior:"smooth"})};
+  const setRoute=(route:string)=>window.history.replaceState(null,"",`#${route}`);
+  const switchDay=(id:number)=>{setDayId(id);setNow(id===4?"09:00":"13:30");setMeeting(id===4?"15:00":id===2||id===5?"16:30":"17:00");setTab("day");setRoute("days");window.scrollTo({top:0,behavior:"smooth"})};
   const toggle=(key:string)=>setChecked(v=>({...v,[key]:!v[key]}));
-  const openFlightCenter=()=>{setTab("flights");window.scrollTo({top:0,behavior:"smooth"})};
+  const openFlightCenter=()=>{setTab("flights");setRoute("flights");window.scrollTo({top:0,behavior:"smooth"})};
+  const openPackingChecklist=()=>{setTab("packing");setRoute("packing");window.scrollTo({top:0,behavior:"smooth"})};
   const openSakaeWalk=(focus?:PlaceId)=>setSakaeWalk({focus});
   const openParentsMustBuy=()=>{
     setTab("guide");
@@ -359,7 +444,21 @@ export default function TravelApp(){
     return {must:left.slice(0,Math.max(1,usable>150?3:2)).map(s=>s.name),optional:usable>100?left.slice(3,5).map(s=>s.name):left.slice(2,3).map(s=>s.name),omit:(usable<90?left.slice(2):left.slice(5)).map(s=>s.name),latest:`集合前 ${buffer} 分鐘開始返回`};
   },[now,meeting,wait,dayId,checked,day]);
 
-  const nav=[{id:"today",icon:"⌂",label:"Home"},{id:"days",icon:"▦",label:"行程"},{id:"flights",icon:"✈",label:"航班"},{id:"updates",icon:"↻",label:"動態"},{id:"maps",icon:"⌖",label:"地圖"},{id:"reservations",icon:"◷",label:"預約"},{id:"guide",icon:"◇",label:"必買"}];
+  const nav=[{id:"today",icon:"⌂",label:"Home"},{id:"days",icon:"▦",label:"行程"},{id:"flights",icon:"✈",label:"航班"},{id:"packing",icon:"▣",label:"行李清單"},{id:"updates",icon:"↻",label:"動態"},{id:"maps",icon:"⌖",label:"地圖"},{id:"reservations",icon:"◷",label:"預約"},{id:"guide",icon:"◇",label:"必買"}];
+  const activeNavId=tab==="day"?"days":tab;
+  useEffect(()=>{
+    const frame=requestAnimationFrame(()=>{
+      const container=navRef.current;
+      const active=container?.querySelector<HTMLElement>(`[data-nav-id="${activeNavId}"]`);
+      if(!container||!active)return;
+      const margin=10;
+      const itemLeft=active.offsetLeft,itemRight=itemLeft+active.offsetWidth;
+      const visibleLeft=container.scrollLeft,visibleRight=visibleLeft+container.clientWidth;
+      if(itemLeft<visibleLeft+margin)container.scrollTo({left:Math.max(0,itemLeft-margin),behavior:"auto"});
+      else if(itemRight>visibleRight-margin)container.scrollTo({left:itemRight-container.clientWidth+margin,behavior:"auto"});
+    });
+    return()=>cancelAnimationFrame(frame);
+  },[activeNavId]);
   const today=days[(tripState.autoDay??(tripState.phase==="after"?5:1))-1];
   const todayMap=dayMapBundles.find(x=>x.day===today.id)!;
   const homeFlight=tripState.phase==="before"||today.id===1?flights[0]:flights[1];
@@ -390,7 +489,9 @@ export default function TravelApp(){
       <DayView day={day} checked={checked} toggle={toggle} expanded={expanded} setExpanded={setExpanded} showReplan={showReplan} setShowReplan={setShowReplan} now={now} setNow={setNow} meeting={meeting} setMeeting={setMeeting} wait={wait} setWait={setWait} replan={replan} onOpenSakae={openSakaeWalk}/>
     )}
 
-    {tab==="flights" && <section className="view pad-top"><SectionTitle kicker="FLIGHT CENTER" title="航班中心"/><p className="intro">完整保留正式站的去回程表定資訊；即時狀態只透過航空公司與機場官方頁面查看，本站不串接航班 API。</p><div className="flight-list">{flights.map(f=><FlightCard key={f.id} flight={f}/>)}</div><section className="flight-source"><b>固定班表來源</b><p>STARLUX JX838／JX839 表定時間可由中部國際機場 2026 夏季官方班表交叉確認。</p><External href={officialTimetableUrl}>開啟官方班表</External></section><SectionTitle kicker="AIRPORT GUIDE" title="機場實用資訊"/><AirportInfo/><SectionTitle kicker="BEFORE YOU GO" title="行前準備"/><PreflightChecklist checked={checked} toggle={toggle}/></section>}
+    {tab==="flights" && <section className="view pad-top"><SectionTitle kicker="FLIGHT CENTER" title="航班中心"/><p className="intro">完整保留正式站的去回程表定資訊；即時狀態只透過航空公司與機場官方頁面查看，本站不串接航班 API。</p><div className="flight-list">{flights.map(f=><FlightCard key={f.id} flight={f}/>)}</div><section className="flight-source"><b>固定班表來源</b><p>STARLUX JX838／JX839 表定時間可由中部國際機場 2026 夏季官方班表交叉確認。</p><External href={officialTimetableUrl}>開啟官方班表</External></section><SectionTitle kicker="AIRPORT GUIDE" title="機場實用資訊"/><AirportInfo/><SectionTitle kicker="BEFORE YOU GO" title="出發前準備"/><FlightFinalCheck onOpenPacking={openPackingChecklist}/></section>}
+
+    {tab==="packing" && <PackingChecklist/>}
 
     {tab==="updates" && <LiveUpdates onOpenFlights={openFlightCenter}/>}
 
@@ -401,7 +502,7 @@ export default function TravelApp(){
     {tab==="guide" && <section className="view pad-top"><SectionTitle kicker="MUST BUY" title="完整 Shopping Guide"/><ShoppingGuide items={mustBuyItems} category={shopCategory} setCategory={setShopCategory} checked={checked} toggle={toggle}/><SectionTitle kicker="NAGOYA FOOD" title="這趟真正吃得到"/><div className="guide-grid">{foodGuides.map(x=><FoodGuideCard key={x.id} item={x} checked={!!checked[`food-${x.id}`]} toggle={()=>toggle(`food-${x.id}`)}/>)}</div><SectionTitle kicker="TRIP TOOLS" title="旅行工具"/><section className="tool-card"><span>匯率換算 · 手動</span><div className="rate"><b>¥1 = NT$</b><input type="number" step="0.001" value={rate} onChange={e=>setRate(Number(e.target.value))}/></div><div className="conversion">{[1000,5000,10000].map(y=><p key={y}><span>¥{y.toLocaleString()}</span><b>NT${Math.round(y*rate).toLocaleString()}</b></p>)}</div><small>即時 API 尚未串接，可依信用卡或換匯價格手動調整。</small></section><button className="install-card" onClick={async()=>{if(install){await install.prompt();setInstall(null)}else setToast("iPhone：點分享，再選「加入主畫面」")}}><span>＋</span><div><b>加入手機主畫面</b><small>旅行時像 App 一樣開啟</small></div><i>→</i></button></section>}
 
     {sakaeWalk&&<SakaeWalkOverlay focus={sakaeWalk.focus} onBack={()=>setSakaeWalk(null)}/>}
-    <nav className="bottom-nav">{nav.map(n=><button key={n.id} className={tab===n.id||(n.id==="days"&&tab==="day")?"active":""} onClick={()=>{setTab(n.id);window.scrollTo({top:0,behavior:"smooth"})}}><span>{n.icon}</span><small>{n.label}</small></button>)}</nav>
+    <nav className="bottom-nav" ref={navRef} aria-label="主要導覽">{nav.map(n=><button type="button" key={n.id} data-nav-id={n.id} aria-current={activeNavId===n.id?"page":undefined} className={activeNavId===n.id?"active":""} onClick={()=>{setTab(n.id);setRoute(n.id);window.scrollTo({top:0,behavior:"smooth"})}}><span aria-hidden="true">{n.icon}</span><small>{n.label}</small></button>)}</nav>
     {toast&&<div className="toast">{toast}</div>}
   </main>
 }
