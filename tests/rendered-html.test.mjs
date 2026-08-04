@@ -64,8 +64,10 @@ test("uses exact uploaded route artwork and current official pages", async () =>
     ["assets/maps/suzuka-route-new.png","12102c8d2813f02e5b29265042f906da34da04007d774cae6988afe1906aa55a"],
     ["maps/koka_route.png","8b9065e04c3710216a9e7461a4577fc00698ecc150187aa82774cef3562b5b57"],
     ["maps/legoland_route_new.png","4e97c2bd3d23855182ec5c59bfd355a9b1d62935efff25046d58add2b774fd7f"],
-    ["maps/mitsui_outlet_route.png","6ede6c1f36634bd683b5389aab71e5e3fb3d049920550f0467c5aa44b426bcd3"],
-    ["maps/minamichita_route.png","6c5a7d14fda07e14fe32b3e9ad009df0052fab95b1568d5ad66fe78faae1ee28"],
+    ["maps/mitsui_outlet_route_new.png","456451c3038baf68e3fd93a182da45d7f72f1b0ba67aaf26c758d320c21d7d45"],
+    ["maps/minamichita_route_new.png","e0336e18677bb299e289b9f68a395e28f63e9347472b3a6abcc8288e435cf27a"],
+    ["maps/minamichita_official.png","953417d3b59f9795eafe03090f035c83aa318f72751ab167a70a0cb384fc15a5"],
+    ["maps/mitsui_outlet_official.pdf","9dee1035aabc97e656c520bc35c720ac3e03978b1baeed6d5a800b77cac1a1e0"],
   ]);
   for (const [name, expectedHash] of expected) {
     const bytes = await readFile(new URL(`../public/${name}`, import.meta.url));
@@ -81,10 +83,11 @@ test("uses exact uploaded route artwork and current official pages", async () =>
     "https://www.suzukacircuit.jp/park/",
     "https://koka.ninpou.jp/",
     "https://www.legoland.jp/resort-guide/legoland/resort-map/",
-    "https://mitsui-shopping-park.com/en/mop/nagashima/search/floor1f.html",
-    "https://beachland.jp/access/",
+    "https://mitsui-shopping-park.com/mop/nagashima/english/",
+    "https://beachland.jp/",
   ]) assert.match(source, new RegExp(url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   assert.match(source, /target="_blank" rel="noopener noreferrer"/);
+  for (const label of ["查看建議路線圖", "開啟官方地圖", "開啟官方樓層地圖", "Outlet 官方網站", "南知多官方網站"]) assert.match(source, new RegExp(label));
   assert.match(source, /此為依官方地圖製作的建議路線；實際設施、開放時間與現場動線以園區公告為準。/);
   assert.match(source, /09:00–15:00 建議路線｜導遊確認不需購買 Pass｜15:00 集合離園/);
   assert.match(source, /查看原始樂園地圖/);
@@ -107,6 +110,7 @@ test("uses exact uploaded route artwork and current official pages", async () =>
   assert.match(viewer, /document\.body\.style\.position = "fixed"/);
   const layout = await readFile(new URL("../app/layout.tsx", import.meta.url), "utf8");
   assert.match(layout, /apple-mobile-web-app-capable/);
+  assert.doesNotMatch(layout, /maximumScale|userScalable/);
 });
 
 test("adds JMA weather and official-only flight helpers without paid trackers", async () => {
