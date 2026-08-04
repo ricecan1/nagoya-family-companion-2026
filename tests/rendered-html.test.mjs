@@ -24,55 +24,39 @@ test("server-renders the Family Companion shell", async () => {
   assert.match(html, /五天行程/);
 });
 
-test("keeps Day 3 walk native and preserves the fixed route order", async () => {
+test("keeps Day 3 evening map native and limits the formal route to four stops", async () => {
   const source = await readFile(new URL("../app/Day3SakaeWalk.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(source, /iframe|day3_sakae_specialty_walk_interactive_v7_okafuji\.html/);
-  assert.match(source, /"hilton", "drug", "loft", "parco", "hands", "maruei", "okafuji", "hilton"/);
-  assert.match(source, /directionsUrl\(\["maruei", "okafuji", "hilton"\]\)/);
-  assert.match(source, /travelmode=walking/);
+  assert.match(source, /\["hilton", "parco", "loft", "okafuji"\]/);
+  assert.match(source, /waypoints=.*名古屋PARCO 東館\|栄ロフト/);
   assert.doesNotMatch(source, /optimize:true|optimize%3Atrue/);
-  for (const label of ["HILTON","藥妝必買","LOFT","PARCO","HANDS","MUJI","OKAFUJI","NORISUKE（備選）"]) {
+  for (const label of ["HILTON","PARCO","LOFT","OKAFUJI","榮站","矢場町站","松坂屋","榮地下街","唐吉訶德","扭蛋店","MARUEI","御園座"]) {
     assert.match(source, new RegExp(label.replace(/[（）]/g, "\\$&")));
   }
-  for (const filter of ["今日路線","文具／小物","IP／角色","女兒想逛","媽媽想逛","MUJI","旅行用品","晚餐","全部"]) {
-    assert.match(source, new RegExp(filter.replace("／", "\\／")));
-  }
+  assert.match(source, /touchZoom: true/);
+  assert.match(source, /dragging: true/);
+  assert.match(source, /淡色地標不列入站數、時間與總里程/);
   assert.match(source, /地圖底圖目前無法載入/);
-  assert.match(source, /完整時間路線、店家卡片、樓層 Guide 與 Google Maps 導航仍可正常使用/);
+  assert.match(source, /四站時間與 Google Maps 外部路線仍可正常使用/);
   assert.match(source, /mapFallback/);
   for (const coordinate of [
     "35.16755,lng:136.89451",
-    "35.168528,lng:136.906309",
     "35.163556,lng:136.908091",
-    "35.16454,lng:136.90787",
-    "35.16837,lng:136.905178",
+    "35.168528,lng:136.906309",
     "35.16726,lng:136.89704",
   ]) assert.match(source, new RegExp(coordinate.replace(".", "\\.")));
-  assert.match(source, /https:\/\/maps\.app\.goo\.gl\/KsgkFxJnqt7v3smB8/);
-  assert.match(source, /彩色線為停靠順序；實際道路與轉彎請使用 Google Maps 步行導航。/);
-  assert.doesNotMatch(source, /35\.1677,lng:136\.89986|to_okafuji|return_hotel/);
-  assert.doesNotMatch(source, /id:"(?:seven|iga|koka|refa|bic)"/);
+  assert.doesNotMatch(source, /id:"(?:drug|hands|norisuke)"|NORISUKE|藥妝必買/);
 });
 
-test("integrates both parents picks into the standard Buying Guide cards", async () => {
+test("removes the old Day 3 drugstore detour from the deployed itinerary", async () => {
   const source = await readFile(new URL("../app/TravelApp.tsx", import.meta.url), "utf8");
-  const itinerary = await readFile(new URL("../app/ParentsMustBuy.tsx", import.meta.url), "utf8");
-  for (const value of [
-    "ROHTO 樂敦 Z! 藍色包裝眼藥水",
-    "Repair ONE 夜間護唇膏",
-    "低於 NT$209 才買",
-    'tags:["爸媽指定","💊 藥妝"]',
-    'tags:["爸媽指定","💄 保養"]',
-    'id="parents-must-buy" className="must-buy-grid"',
-  ]) assert.ok(source.includes(value), `missing ${value}`);
-  assert.equal((source.match(/id:"rohto-zi-b"/g) || []).length, 1);
-  assert.equal((source.match(/id:"repair-one-night-care"/g) || []).length, 1);
-  assert.doesNotMatch(source, /ParentsMustBuySection/);
-  assert.doesNotMatch(itinerary, /爸媽指定｜一定要買到|JAN Code|依查證日匯率估算|ParentsMustBuySection/);
-  for (const image of ["rohto-zi-b.webp", "repair-one-night-care-lip.webp"]) {
-    const bytes = await readFile(new URL(`../public/images/parents-must-buy/${image}`, import.meta.url));
-    assert.ok(bytes.length > 50_000, `${image} should remain legible when enlarged`);
-  }
+  assert.doesNotMatch(source, /ParentsMustBuyItineraryCard|Matsumoto Kiyoshi 榮 Skyle|Cocokara Fine 名古屋榮/);
+  assert.doesNotMatch(source, /壁面攀爬|城牆攀越|水蜘蛛|Chiikawa 拉麵/);
+  assert.match(source, /Chiikawa Land＋Loft/);
+  assert.match(source, /20:00 Okafuji 鰻魚三吃/);
+  assert.match(source, /https:\/\/koka\.ninpou\.jp\//);
+  assert.match(source, /查看官方園區地圖/);
+  assert.match(source, /"入村／拍照","忍者修行體驗","野外舞台／表演區","手作忍具道場","食事處或茶屋小休","忍者屋敷／からくり體驗","紀念品區","出口返回"/);
 });
 
 test("uses exact uploaded route artwork and current official pages", async () => {
@@ -95,7 +79,7 @@ test("uses exact uploaded route artwork and current official pages", async () =>
   const source = await readFile(new URL("../app/TravelApp.tsx", import.meta.url), "utf8");
   for (const url of [
     "https://www.suzukacircuit.jp/park/",
-    "https://koka.ninpou.jp/about.html",
+    "https://koka.ninpou.jp/",
     "https://www.legoland.jp/resort-guide/legoland/resort-map/",
     "https://mitsui-shopping-park.com/en/mop/nagashima/search/floor1f.html",
     "https://beachland.jp/access/",
@@ -111,7 +95,7 @@ test("uses exact uploaded route artwork and current official pages", async () =>
   assert.match(source, /"26 本田賽車展覽館","27 賽車場摩天輪"/);
   assert.match(source, /28 賽道挑戰者未預約，不列入/);
   assert.doesNotMatch(source, /Circuit Challenger|Putti Town Kitchen|Moto Fighter/);
-  assert.match(source, /venue\.id==="legoland"\|\|venue\.id==="suzuka"/);
+  assert.match(source, /venue\.id==="legoland"\|\|venue\.id==="suzuka"\|\|venue\.id==="koka"/);
   assert.match(source, /"駕駛學校","海岸巡邏總部","凱的空中射擊","水花大戰","失落王國","潛水艇探險","迷你大陸"/);
   assert.match(source, /"The Dragon","Dragon’s Apprentice","Flying NINJAGO","旋轉衝浪類設施"/);
   const officialLegoland = await readFile(new URL("../public/maps/legoland_parkmap_20260710_zh_hant.webp", import.meta.url));
