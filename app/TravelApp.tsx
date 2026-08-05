@@ -418,7 +418,7 @@ export default function TravelApp(){
       }
     },0);
     if("serviceWorker" in navigator){
-      if(process.env.NODE_ENV==="production") navigator.serviceWorker.register("/sw.js").catch(()=>{});
+      if(process.env.NODE_ENV==="production") navigator.serviceWorker.register("./sw.js").catch(()=>{});
       else {
         navigator.serviceWorker.getRegistrations().then(registrations=>registrations.forEach(registration=>registration.unregister())).catch(()=>{});
         if("caches" in window) caches.keys().then(keys=>keys.forEach(key=>caches.delete(key))).catch(()=>{});

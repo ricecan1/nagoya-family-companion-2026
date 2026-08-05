@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { OFFICES, buildWeatherPayload, fetchFixedOffice } from "./weather-engine.mjs";
 
 type WeatherLocation = {
   period: string; name: string; officeCode: string; areaCode: string; municipalCode: string;
@@ -19,11 +20,26 @@ type WeatherPayload = {
 type WeatherState = { payload: WeatherPayload | null; loading: boolean; error: boolean };
 const WeatherContext = createContext<WeatherState>({ payload: null, loading: true, error: false });
 const STORAGE_KEY = "nagoya-jma-weather-v1";
+const IS_GITHUB_PAGES = process.env.NEXT_PUBLIC_GITHUB_PAGES === "true";
 
 function isWeatherPayload(value: unknown): value is WeatherPayload {
   if (!value || typeof value !== "object") return false;
   const candidate = value as WeatherPayload;
   return typeof candidate.fetchedAt === "string" && Array.isArray(candidate.days) && candidate.days.length === 5;
+}
+
+async function loadWeather(signal: AbortSignal): Promise<unknown> {
+  if (!IS_GITHUB_PAGES) {
+    const response = await fetch("/api/weather", { headers: { accept: "application/json" }, cache: "no-store", signal });
+    if (!response.ok) throw new Error("weather unavailable");
+    return response.json();
+  }
+
+  const results = await Promise.all(Object.keys(OFFICES).map((officeCode) => fetchFixedOffice(officeCode, { timeoutMs: 8000 })));
+  const officePayloads = Object.fromEntries(results.filter((item) => item.payload).map((item) => [item.officeCode, item.payload]));
+  const staleOffices = results.filter((item) => item.stale).map((item) => item.officeCode);
+  const failedOffices = results.filter((item) => item.failed).map((item) => item.officeCode);
+  return buildWeatherPayload(officePayloads, { fetchedAt: new Date().toISOString(), staleOffices, failedOffices });
 }
 
 export function WeatherProvider({ children }: { children: React.ReactNode }) {
@@ -32,10 +48,8 @@ export function WeatherProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const controller = new AbortController();
     const timer = window.setTimeout(() => controller.abort(), 12000);
-    fetch("/api/weather", { headers: { accept: "application/json" }, cache: "no-store", signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("weather unavailable");
-        const value: unknown = await response.json();
+    loadWeather(controller.signal)
+      .then((value: unknown) => {
         if (!isWeatherPayload(value)) throw new Error("weather schema invalid");
         if (value.failedOffices.length < 3) localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
         setState({ payload: value, loading: false, error: false });

@@ -21,6 +21,10 @@
 # misc
 .DS_Store
 *.pem
+*.swp
+*.tmp
+/.idea/
+/.vscode/
 
 # debug
 npm-debug.log*
