@@ -48,15 +48,44 @@ test("keeps Day 3 evening map native and limits the formal route to four stops",
   assert.doesNotMatch(source, /id:"(?:drug|hands|norisuke)"|NORISUKE|藥妝必買/);
 });
 
-test("removes the old Day 3 drugstore detour from the deployed itinerary", async () => {
+test("keeps the old Day 3 drugstore detour out of the itinerary", async () => {
   const source = await readFile(new URL("../app/TravelApp.tsx", import.meta.url), "utf8");
-  assert.doesNotMatch(source, /ParentsMustBuyItineraryCard|Matsumoto Kiyoshi 榮 Skyle|Cocokara Fine 名古屋榮/);
+  assert.doesNotMatch(source, /ParentsMustBuyItineraryCard/);
   assert.doesNotMatch(source, /壁面攀爬|城牆攀越|水蜘蛛|Chiikawa 拉麵/);
   assert.match(source, /Chiikawa Land＋Loft/);
   assert.match(source, /20:00 Okafuji 鰻魚三吃/);
   assert.match(source, /https:\/\/koka\.ninpou\.jp\//);
   assert.match(source, /查看官方園區地圖/);
   assert.match(source, /"入村／拍照","忍者修行體驗","野外舞台／表演區","手作忍具道場","食事處或茶屋小休","忍者屋敷／からくり體驗","紀念品區","出口返回"/);
+});
+
+test("integrates both parent-requested products into Shopping Guide and Day 3 picks", async () => {
+  const source = await readFile(new URL("../app/TravelApp.tsx", import.meta.url), "utf8");
+  const parents = source.slice(source.indexOf("const parentsMustBuys"), source.indexOf("const sourceMustBuys"));
+
+  for (const expected of [
+    'id:"rohto-zi-b"',
+    'name:"ROHTO 樂敦 Z! 勁眼藥水／ロートジーb"',
+    'brand:"ROHTO／樂敦"',
+    'image:"/images/parents-must-buy/rohto-zi-b.webp"',
+    'id:"repair-one-night-care"',
+    'name:"Mentholatum Repair ONE 夜間護唇膏／メンソレータム リペアワン ナイトケアリップ"',
+    'brand:"Mentholatum／曼秀雷敦"',
+    'image:"/images/parents-must-buy/repair-one-night-care-lip.webp"',
+  ]) assert.match(parents, new RegExp(expected.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+
+  assert.equal((parents.match(/category:"💊 日本藥妝"/g) ?? []).length, 2);
+  assert.equal((parents.match(/day:"D3"/g) ?? []).length, 2);
+  assert.equal((parents.match(/tags:\["爸媽指定","⭐ 我的必買","💊 藥妝"\]/g) ?? []).length, 2);
+  assert.equal((parents.match(/priority:true/g) ?? []).length, 2);
+  assert.equal((parents.match(/map:sakaeSkyleDrug/g) ?? []).length, 2);
+  assert.match(source, /const mustBuyItems:MustBuyItem\[\]=\[\.\.\.parentsMustBuys,\.\.\.legacyMustBuys,\.\.\.sourceMustBuys,\.\.\.souvenirMustBuys\]/);
+  assert.match(source, /category==="⭐ 我的必買 Shopping List"\?items\.filter\(x=>x\.priority\):items\.filter\(x=>x\.category===category\)/);
+  assert.match(source, /const all=mustBuyItems\.filter\(x=>x\.day===`D\$\{day\}`\)/);
+  assert.match(source, /const list=\[\.\.\.all\.filter\(x=>x\.priority\),\.\.\.all\.filter\(x=>!x\.priority\)\]/);
+  assert.match(source, /<DailyShoppingReminder day=\{day\.id\} checked=\{checked\} toggle=\{toggle\}\/>/);
+  assert.doesNotMatch(source, /day\.id!==3&&<DailyShoppingReminder/);
+  assert.match(source, /className=\{tag==="爸媽指定"\?"parents-badge":undefined\}/);
 });
 
 test("uses exact uploaded route artwork and current official pages", async () => {
