@@ -22,18 +22,23 @@ test("calendar timestamps and time zones are explicit", () => {
   assert.match(source, /ctz: event\.timeZone/);
 });
 
-test("static Apple Calendar files include valid local times, alarms and official URLs", async () => {
-  const files = {
-    "chiikawaland-2026-08-11.ics": ["TZID:Asia/Taipei", "DTSTART;TZID=Asia/Taipei:20260807T200000", "TRIGGER:-PT10M", "chiikawa-info.jp"],
-    "legoland-workshop-2026-08-12.ics": ["TZID:Asia/Tokyo", "DTSTART;TZID=Asia/Tokyo:20260812T075500", "TRIGGER:PT0M", "legoland.jp"],
-    "science-cold-lab-2026-08-12.ics": ["TZID:Asia/Tokyo", "DTSTART;TZID=Asia/Tokyo:20260812T150000", "TRIGGER:-PT10M", "ncsm.city.nagoya.jp"],
-  };
-  for (const [file, expected] of Object.entries(files)) {
-    const ics = await readFile(new URL(`../public/calendar/${file}`, import.meta.url), "utf8");
-    assert.match(ics, /^BEGIN:VCALENDAR/);
-    assert.match(ics, /END:VCALENDAR\s*$/);
-    for (const value of expected) assert.ok(ics.includes(value), `${file} must contain ${value}`);
+test("every Apple Calendar button creates a real ICS Blob with an ICS-only filename", () => {
+  assert.match(source, /new Blob\(\[createIcs\(item\)\], \{ type: "text\/calendar;charset=utf-8" \}\)/);
+  assert.match(source, /URL\.createObjectURL\(blob\)/);
+  assert.match(source, /link\.download = `\$\{item\.id\}\.ics`/);
+  assert.match(source, /URL\.revokeObjectURL\(objectUrl\)/);
+  assert.doesNotMatch(source, /icsPath/);
+  assert.doesNotMatch(source, /\.ics\.html/);
+});
+
+test("generated calendars use RFC 5545 components and explicit IANA time zones", () => {
+  for (const component of ["BEGIN:VCALENDAR", "VERSION:2.0", "BEGIN:VTIMEZONE", "BEGIN:VEVENT", "END:VEVENT", "END:VCALENDAR"]) {
+    assert.ok(source.includes(component), `calendar generator must include ${component}`);
   }
+  assert.match(source, /`DTSTART;TZID=\$\{event\.timeZone\}:\$\{event\.localStart\}`/);
+  assert.match(source, /`DTEND;TZID=\$\{event\.timeZone\}:\$\{event\.localEnd\}`/);
+  assert.match(source, /timeZone === "Asia\/Tokyo"/);
+  assert.match(source, /foldIcsLine/);
 });
 
 test("status is user-controlled and persisted", () => {

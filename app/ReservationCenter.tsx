@@ -16,7 +16,6 @@ type CalendarEvent = {
   description: string;
   location: string;
   alarmMinutes: number;
-  icsPath: string;
 };
 
 type ReservationItem = {
@@ -76,7 +75,6 @@ const reservationItems: ReservationItem[] = [
       description: "再次確認名古屋 PARCO Chiikawaland 8/11 是否已公布事前入店預約；如已開放，由官方頁面申請。官方預約網址：https://chiikawa-info.jp/chiikawaland/nagoya/",
       location: "台灣｜線上確認",
       alarmMinutes: 10,
-      icsPath: "/calendar/chiikawaland-2026-08-11.ics",
     },
     officialLinks: [
       { href: "https://chiikawa-info.jp/chiikawaland/nagoya/", label: "確認／申請整理券（官方網站）", primary: true },
@@ -113,7 +111,6 @@ const reservationItems: ReservationItem[] = [
       description: "08:00 官方網站開放當日 Workshop 預約，先確認想參加的場次與人數。官方 Workshop 頁面：https://www.legoland.jp/resort-guide/legoland/workshop/",
       location: "日本｜LEGOLAND Japan 線上預約",
       alarmMinutes: 0,
-      icsPath: "/calendar/legoland-workshop-2026-08-12.ics",
     },
     officialLinks: [
       { href: "https://www.legoland.jp/resort-guide/legoland/workshop/", label: "預約 Workshop（官方網站）", primary: true },
@@ -154,7 +151,6 @@ const reservationItems: ReservationItem[] = [
       description: "原行程未列科學館確切抵達時刻，因此不推算車程；於既有 15:00 LEGOLAND 集合離園節點提醒。抵達後全家先到理工館 5F 極寒實驗室旁領券。每人需親自領一張，先到先得。官方時刻表：https://www.ncsm.city.nagoya.jp/visit/visitors_guide/schedule.html",
       location: "名古屋市科學館｜理工館 5F 極寒實驗室旁",
       alarmMinutes: 10,
-      icsPath: "/calendar/science-cold-lab-2026-08-12.ics",
     },
     officialLinks: [
       { href: "https://www.ncsm.city.nagoya.jp/visit/visitors_guide/schedule.html", label: "查看官方整理券時段（官方網站）", primary: true },
@@ -191,7 +187,6 @@ const reservationItems: ReservationItem[] = [
       description: "企鵝拍照已訂位；13:35 前抵達活動區。官方網站：https://beachland.jp/",
       location: "南知多 Beachland｜企鵝區",
       alarmMinutes: 15,
-      icsPath: "/calendar/penguin-2026-08-13.ics",
     },
     officialLinks: [{ href: "https://beachland.jp/", label: "開啟 Beachland 官方網站", primary: true }],
     details: [{ label: "既有訂位", value: "13:50｜¥1,000／組" }],
@@ -220,7 +215,6 @@ const reservationItems: ReservationItem[] = [
       description: "摸海豚已訂位；企鵝拍照後直接移動，不先逛商店。官方網站：https://beachland.jp/",
       location: "南知多 Beachland｜海豚互動區",
       alarmMinutes: 10,
-      icsPath: "/calendar/dolphin-2026-08-13.ics",
     },
     officialLinks: [{ href: "https://beachland.jp/", label: "開啟 Beachland 官方網站", primary: true }],
     details: [{ label: "既有訂位", value: "14:15｜¥500／人" }],
@@ -238,6 +232,97 @@ function googleCalendarUrl(item: ReservationItem) {
     location: event.location,
   });
   return `https://calendar.google.com/calendar/render?${query.toString()}`;
+}
+
+function escapeIcsText(value: string) {
+  return value
+    .replace(/\\/g, "\\\\")
+    .replace(/\r?\n/g, "\\n")
+    .replace(/,/g, "\\,")
+    .replace(/;/g, "\\;");
+}
+
+function foldIcsLine(line: string) {
+  const encoder = new TextEncoder();
+  const folded: string[] = [];
+  let current = "";
+  let bytes = 0;
+
+  for (const character of line) {
+    const characterBytes = encoder.encode(character).length;
+    if (bytes + characterBytes > 75 && current) {
+      folded.push(current);
+      current = ` ${character}`;
+      bytes = 1 + characterBytes;
+    } else {
+      current += character;
+      bytes += characterBytes;
+    }
+  }
+  folded.push(current);
+  return folded.join("\r\n");
+}
+
+function timeZoneLines(timeZone: CalendarEvent["timeZone"]) {
+  const isTokyo = timeZone === "Asia/Tokyo";
+  const offset = isTokyo ? "+0900" : "+0800";
+  const name = isTokyo ? "JST" : "CST";
+  return [
+    "BEGIN:VTIMEZONE",
+    `TZID:${timeZone}`,
+    `X-LIC-LOCATION:${timeZone}`,
+    "BEGIN:STANDARD",
+    `TZOFFSETFROM:${offset}`,
+    `TZOFFSETTO:${offset}`,
+    `TZNAME:${name}`,
+    "DTSTART:19700101T000000",
+    "END:STANDARD",
+    "END:VTIMEZONE",
+  ];
+}
+
+function createIcs(item: ReservationItem) {
+  const event = item.calendar;
+  const officialUrl = item.officialLinks[0]?.href;
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    "PRODID:-//Nagoya Family Companion 2026//Reservation Center//ZH-TW",
+    `X-WR-CALNAME:${escapeIcsText(event.title)}`,
+    `X-WR-TIMEZONE:${event.timeZone}`,
+    ...timeZoneLines(event.timeZone),
+    "BEGIN:VEVENT",
+    `UID:${item.id}-2026@nagoya-family-companion`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z")}`,
+    `DTSTART;TZID=${event.timeZone}:${event.localStart}`,
+    `DTEND;TZID=${event.timeZone}:${event.localEnd}`,
+    `SUMMARY:${escapeIcsText(event.title)}`,
+    `DESCRIPTION:${escapeIcsText(`${event.description}\n顯示時區：${event.timeZoneLabel}`)}`,
+    `LOCATION:${escapeIcsText(event.location)}`,
+    ...(officialUrl ? [`URL:${officialUrl}`] : []),
+    "BEGIN:VALARM",
+    `TRIGGER:${event.alarmMinutes === 0 ? "PT0M" : `-PT${event.alarmMinutes}M`}`,
+    "ACTION:DISPLAY",
+    `DESCRIPTION:${escapeIcsText(event.title)}`,
+    "END:VALARM",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ];
+  return `${lines.map(foldIcsLine).join("\r\n")}\r\n`;
+}
+
+function downloadAppleCalendar(item: ReservationItem) {
+  const blob = new Blob([createIcs(item)], { type: "text/calendar;charset=utf-8" });
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = `${item.id}.ics`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
 }
 
 function OfficialLink({ href, label, primary = false }: { href: string; label: string; primary?: boolean }) {
@@ -259,7 +344,7 @@ function BookingBody({ item }: { item: ReservationItem }) {
     <section className="booking-calendar" aria-label={`${item.title} 加入行事曆`}>
       <div><b>加入行事曆</b><small>事件時間已標示{item.calendar.timeZoneLabel}</small></div>
       <div className="booking-calendar-actions">
-        <a className="button primary" href={item.calendar.icsPath} download>Apple Calendar（.ics）<span>↓</span></a>
+        <button type="button" className="button primary" onClick={() => downloadAppleCalendar(item)}>Apple Calendar（.ics）<span>↓</span></button>
         <a className="button secondary" href={googleCalendarUrl(item)} target="_blank" rel="noopener noreferrer">Google Calendar<span>↗</span></a>
       </div>
     </section>
