@@ -88,6 +88,28 @@ test("integrates both parent-requested products into Shopping Guide and Day 3 pi
   assert.match(source, /className=\{tag==="爸媽指定"\?"parents-badge":undefined\}/);
 });
 
+test("restores convenience-store and beauty-appliance categories and adds PELACK", async () => {
+  const source = await readFile(new URL("../app/TravelApp.tsx", import.meta.url), "utf8");
+  const products = source.slice(source.indexOf("const sourceMustBuys"), source.indexOf("const legacyMustBuys"));
+  for (const expected of [
+    'id:"pocky-matcha"',
+    'id:"ice-no-mi"',
+    'id:"mouko-tanmen"',
+    'id:"yamaokaya-cup"',
+    'id:"refa-dryer-se"',
+    'id:"panasonic-dryer"',
+    'id:"panasonic-shaver"',
+    'id:"pelack-t-gran-cool"',
+    'name:"ペラックT細粒クール 10包"',
+    'image:img("pelack-t-gran-cool.png")',
+  ]) assert.match(products, new RegExp(expected.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+
+  assert.equal((products.match(/category:"🏪 超商限定"/g) ?? []).length, 4);
+  assert.equal((products.match(/category:"⚡ 美容家電"/g) ?? []).length, 3);
+  const productImage = await readFile(new URL("../public/images/must-buy/pelack-t-gran-cool.png", import.meta.url));
+  assert.ok(productImage.length > 100_000);
+});
+
 test("uses exact uploaded route artwork and current official pages", async () => {
   const expected = new Map([
     ["assets/maps/suzuka-route-new.png","12102c8d2813f02e5b29265042f906da34da04007d774cae6988afe1906aa55a"],

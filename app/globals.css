@@ -117,3 +117,33 @@
 .live-updates .update-reservations>div>span{font-size:15px;line-height:1}
 .live-updates .weather-place>small{margin-top:8px}.live-updates .forecast-values>div>small{margin-top:4px}.live-updates .update-grid p{margin-top:8px}.live-updates .update-reservations small{margin-top:5px}
 .live-updates .weather-place,.live-updates .flight-mini>div,.live-updates .update-reservations>div>div{min-width:0;overflow-wrap:anywhere}
+
+/* Buying Guide only: iPhone-readable hierarchy without changing product data or other tabs. */
+@media(max-width:640px){
+  .shopping-progress{padding:20px;gap:13px}
+  .shopping-progress span,.shopping-progress p{font-size:14px;line-height:1.5}
+  .shopping-progress h2{font-size:24px;line-height:1.3}
+  .shopping-progress>b{font-size:22px;line-height:1.3}
+  .shopping-tabs{flex-wrap:wrap;overflow-x:visible;gap:8px;padding-bottom:14px}
+  .shopping-tabs button{min-height:44px;max-width:100%;padding:10px 13px;font-size:15px;line-height:1.4;white-space:normal;text-align:left}
+  .shopping-tabs button small{flex:0 0 auto;font-size:14px;line-height:1.3}
+  .shopping-list-head{padding:16px 2px 12px}
+  .shopping-list-head>span{font-size:14px;line-height:1.45}
+  .shopping-list-head h2{font-size:20px;line-height:1.4;margin:6px 0}
+  .shopping-list-head p{font-size:15px;line-height:1.5}
+  .must-buy-grid{gap:16px}
+  .must-buy-card{height:auto}
+  .must-buy-card>div{min-width:0;padding:18px}
+  .must-buy-meta{align-items:flex-start;flex-wrap:wrap;gap:8px}
+  .must-buy-meta span,.must-buy-meta b{font-size:14px;line-height:1.4;white-space:normal}
+  .must-buy-card h3{font-size:17px;line-height:1.45;margin:11px 0 4px;white-space:normal;overflow-wrap:anywhere}
+  .must-buy-card .brand{font-size:16px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+  .must-buy-card p{font-size:15px;line-height:1.5;margin:12px 0 16px;white-space:normal;overflow-wrap:anywhere}
+  .must-buy-card dl{gap:10px;margin-bottom:15px}
+  .must-buy-card dl>div{grid-template-columns:82px minmax(0,1fr);gap:10px;font-size:15px;line-height:1.5}
+  .must-buy-card dt,.must-buy-card dd{font-size:15px;line-height:1.5;white-space:normal;overflow-wrap:anywhere}
+  .product-tags{gap:7px;margin-bottom:15px}
+  .product-tags span{font-size:14px;line-height:1.4;padding:7px 10px;white-space:normal}
+  .must-buy-actions{gap:9px}
+  .must-buy-actions .button,.must-buy-actions button{min-width:0;min-height:48px;padding:10px;font-size:14px;line-height:1.4;white-space:normal;text-align:center}
+}
