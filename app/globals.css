@@ -192,3 +192,55 @@
   .reservation-center-v2 .booking-page-head p,.reservation-center-v2 .booking-action-time b,.reservation-center-v2 .booking-instruction,.reservation-center-v2 .booking-alert,.reservation-center-v2 .booking-facts dd,.reservation-center-v2 .booking-subitems b,.reservation-center-v2 .booking-subitems p,.reservation-center-v2 .booking-calendar>div:first-child b,.reservation-center-v2 .booking-completed>summary,.reservation-center-v2 .no-booking p,.reservation-center-v2 .no-booking small{font-size:15px;line-height:1.55}
   .reservation-center-v2 .booking-status,.reservation-center-v2 .booking-status-menu button,.reservation-center-v2 .booking-calendar-actions .button,.reservation-center-v2 .booking-official-links .button{font-size:15px;line-height:1.4}
 }
+
+/* One shared readable scale for the Home, itinerary, flights, maps, and reservations surfaces. */
+.readable-tab{--readable-meta:14px;--readable-body:15px;--readable-strong:16px;--readable-action:16px;--readable-line:1.55}
+.readable-tab .section-title>span{font-size:var(--readable-meta);line-height:1.45}
+
+.home-tab .today-mode,.home-tab .label,.home-tab .hero-content>p,.home-tab .hero-row,.home-tab .departure-label span,.home-tab .departure-label b,.home-tab .departure-flight>div:last-child span,.home-tab .departure-flight p,.home-tab .departure-stats span,.home-tab .departure-stats small,.home-tab .dashboard-checklist>summary,.home-tab .mini-card span,.home-tab .mini-card small,.home-tab .must-list b,.home-tab .buy-eat span,.home-tab .buy-eat p,.home-tab .weather-section-head span,.home-tab .weather-day small,.home-tab .weather-place>small,.home-tab .forecast-values>div>small,.home-tab .forecast-pending small,.home-tab .weather-notice{font-size:var(--readable-body);line-height:var(--readable-line)}
+.home-tab .weather-day b,.home-tab .weather-place>b,.home-tab .forecast-values>div>b,.home-tab .forecast-pending b,.home-tab .weather-empty b{font-size:var(--readable-strong);line-height:1.5}
+.home-tab .departure-actions .button,.home-tab .action-row .button,.home-tab .weather-section-head>a,.home-tab .home-itinerary-link{font-size:var(--readable-action);line-height:1.4}
+
+.journey-tab .journey span{font-size:var(--readable-meta);line-height:1.45}
+.journey-tab .journey h2{font-size:25px;line-height:1.35;margin:15px 0 7px}
+.journey-tab .journey p{font-size:var(--readable-strong);line-height:var(--readable-line)}
+
+.day-page .day-hero p,.day-page .dashboard b,.day-page .lodging-chain b,.day-page .route p,.day-page .route small,.day-page .stop-top p,.day-page .detail>p,.day-page .official-map p,.day-page .official-links small,.day-page .rank-list b,.day-page .rank-list small,.day-page .daily-buy-reminder label b,.day-page .daily-buy-reminder label small,.day-page .daily-buy-reminder label em,.day-page .guide-card p,.day-page .guide-card strong,.day-page .guide-card dt,.day-page .guide-card dd,.day-page .checklist b,.day-page .notes summary,.day-page .notes p,.day-page .map-list .button{font-size:var(--readable-body);line-height:var(--readable-line)}
+.day-page .dashboard span,.day-page .lodging-chain span,.day-page .route>div>span,.day-page .official-map span,.day-page .daily-buy-head span,.day-page .guide-top>span,.day-page .weather-section-head span,.day-page .weather-card-title span,.day-page .forecast-values>div>small,.day-page .forecast-pending small,.day-page .weather-notice,.day-page .day-weather-grid dt,.day-page .day-weather-grid dd,.day-page .fit span{font-size:var(--readable-meta);line-height:1.5}
+.day-page .weather-card-title h3,.day-page .forecast-values>div>b,.day-page .forecast-pending b,.day-page .weather-empty b{font-size:var(--readable-strong);line-height:1.5}
+.day-page .button,.day-page button.expand,.day-page .day-weather-grid .button{font-size:var(--readable-action);line-height:1.4}
+
+.flights-tab .intro,.flights-tab .flight-official-reminder,.flights-tab .flight-source p,.flights-tab .airport-card>div:first-child p,.flights-tab .airport-tip p,.flights-tab .preflight-head p,.flights-tab .copy-message,.flights-tab .copy-fallback,.flights-tab .iphone-flight-help li,.flights-tab .iphone-flight-help strong{font-size:var(--readable-body);line-height:var(--readable-line)}
+.flights-tab .flight-card-head>div:last-child span,.flights-tab .flight-date,.flights-tab .flight-route small,.flights-tab .flight-source b,.flights-tab .airport-card>div:first-child>span,.flights-tab .airport-tip b,.flights-tab .preflight-head span,.flights-tab .starlux-logo b,.flights-tab .starlux-logo small{font-size:var(--readable-meta);line-height:1.4}
+.flights-tab .flight-actions .button,.flights-tab .flight-source .button,.flights-tab .airport-links .button,.flights-tab .airport-tip .button,.flights-tab .final-check-card .packing-link-button{font-size:var(--readable-action);line-height:1.4;text-align:center;white-space:normal}
+.flights-tab .checklist b{font-size:var(--readable-strong);line-height:1.45}
+
+.maps-tab .intro,.maps-tab .daily-map-card>p,.maps-tab .venue-route-head p,.maps-tab .route-flow b,.maps-tab .map-tips p,.maps-tab .rain-route p,.maps-tab .route-map-disclaimer,.maps-tab .route-priority-grid p,.maps-tab .aeon-schematic span,.maps-tab .aeon-schematic i,.maps-tab .second-floor p{font-size:var(--readable-body);line-height:var(--readable-line)}
+.maps-tab .daily-map-head small,.maps-tab .marker-row small,.maps-tab .marker-row i,.maps-tab .venue-route-head>div>span,.maps-tab .map-callouts b,.maps-tab .route-legend span,.maps-tab .route-priority-grid b,.maps-tab .second-floor summary{font-size:var(--readable-meta);line-height:1.45}
+.maps-tab .marker-row b{font-size:var(--readable-strong);line-height:1.45}
+.maps-tab .daily-map-card>.button,.maps-tab .venue-route-head>.button,.maps-tab .route-toggle button,.maps-tab .route-map-actions .button,.maps-tab .suzuka-resource-link{font-size:var(--readable-action);line-height:1.4}
+
+.reservation-center-v2 .booking-page-head>span,.reservation-center-v2 .booking-day b,.reservation-center-v2 .booking-day span,.reservation-center-v2 .booking-type,.reservation-center-v2 .booking-title small,.reservation-center-v2 .booking-action-time span,.reservation-center-v2 .booking-facts dt,.reservation-center-v2 .booking-calendar>div:first-child small,.reservation-center-v2 .booking-checked{font-size:var(--readable-meta);line-height:1.45}
+.reservation-center-v2 .booking-page-head p,.reservation-center-v2 .booking-action-time b,.reservation-center-v2 .booking-instruction,.reservation-center-v2 .booking-alert,.reservation-center-v2 .booking-facts dd,.reservation-center-v2 .booking-subitems b,.reservation-center-v2 .booking-subitems p,.reservation-center-v2 .booking-calendar>div:first-child b,.reservation-center-v2 .booking-completed>summary,.reservation-center-v2 .no-booking p,.reservation-center-v2 .no-booking small{font-size:var(--readable-body);line-height:var(--readable-line)}
+.reservation-center-v2 .booking-status,.reservation-center-v2 .booking-status-menu button,.reservation-center-v2 .booking-calendar-actions .button,.reservation-center-v2 .booking-official-links .button{font-size:var(--readable-action);line-height:1.4}
+.reservation-center-v2 .reservation-flights span,.reservation-center-v2 .booking-timezone-key b,.reservation-center-v2 .booking-timezone-key span{font-size:var(--readable-meta);line-height:1.45}
+.reservation-center-v2 .reservation-flights h3{font-size:20px;line-height:1.4}
+.reservation-center-v2 .reservation-flights p{font-size:var(--readable-body);line-height:var(--readable-line)}
+.reservation-center-v2 .reservation-flights .button{min-height:50px;font-size:var(--readable-action);line-height:1.4;text-align:center;white-space:normal}
+
+/* Desktop Buying Guide uses the same readable scale as its approved mobile version. */
+@media(min-width:641px){
+  .guide-tab .section-title>span,.guide-tab .shopping-progress span,.guide-tab .shopping-progress p,.guide-tab .shopping-list-head>span,.guide-tab .must-buy-meta span,.guide-tab .must-buy-meta b,.guide-tab .product-tags span,.guide-tab .guide-top>span,.guide-tab .tool-card>span{font-size:14px;line-height:1.45}
+  .guide-tab .shopping-progress h2{font-size:24px;line-height:1.3}
+  .guide-tab .shopping-tabs button,.guide-tab .shopping-tabs button small{font-size:15px;line-height:1.4}
+  .guide-tab .shopping-list-head h2{font-size:22px;line-height:1.4}
+  .guide-tab .shopping-list-head p,.guide-tab .must-buy-card p,.guide-tab .must-buy-card dt,.guide-tab .must-buy-card dd,.guide-tab .guide-reason,.guide-tab .guide-card dt,.guide-tab .guide-card dd,.guide-tab .tool-card small{font-size:15px;line-height:1.55}
+  .guide-tab .must-buy-card h3{font-size:19px;line-height:1.4}
+  .guide-tab .must-buy-card .brand,.guide-tab .guide-card>div>strong{font-size:16px;line-height:1.4}
+  .guide-tab .must-buy-card dl>div{grid-template-columns:82px minmax(0,1fr);gap:10px;font-size:15px;line-height:1.5}
+  .guide-tab .must-buy-actions .button,.guide-tab .must-buy-actions button,.guide-tab .source-line .button,.guide-tab .guide-actions .button,.guide-tab .guide-actions button{min-height:48px;font-size:15px;line-height:1.4;text-align:center;white-space:normal}
+  .guide-tab .guide-card dl>div{grid-template-columns:72px minmax(0,1fr);gap:10px;font-size:15px}
+  .guide-tab .conversion span{font-size:14px}
+  .guide-tab .conversion b,.guide-tab .rate b,.guide-tab .install-card b{font-size:16px}
+  .guide-tab .install-card small{font-size:15px;line-height:1.45}
+}

@@ -403,7 +403,7 @@ export default function ReservationCenter({ onOpenFlights }: { onOpenFlights: ()
     return a.actionSort - b.actionSort;
   }), [statuses]);
 
-  return <section className="view pad-top reservation-center-v2">
+  return <section className="view pad-top reservation-center-v2 readable-tab">
     <div className="booking-page-head"><span>RESERVATION CENTER</span><h2>預約、當日登記與現場整理券</h2><p>依下一個需要採取行動的時間排序。狀態由你自行切換並保留在這支手機；「已完成」不會預先寫死。</p></div>
     <section className="reservation-flights"><div><span>航班提醒 · 無須另行預約</span><h3>JX838 8/9 14:55 ／ JX839 8/13 19:55</h3><p>航班狀態尚未開放；出發當日由 Flight Center 開啟指定航班查詢。</p></div><button className="button primary" onClick={onOpenFlights}>前往航班中心 <span>→</span></button></section>
     <div className="booking-timezone-key"><b>時區規則</b><span>台灣搶預約：台灣時間</span><span>日本當日處理：日本時間</span></div>
