@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 export const PACKING_STORAGE_KEY = "nagoya-packing-checklist-v1";
+export const PACKING_DATA_VERSION = 2;
 
 type PackingItem = {
   id: string;
@@ -15,14 +16,127 @@ type PackingItem = {
 const categories = ["重要證件與金錢", "隨身行李", "衣物", "盥洗與防曬", "藥品與健康", "兒童用品", "電子用品", "收納與托運"] as const;
 
 const defaultGroups: Record<(typeof categories)[number], string[]> = {
-  "重要證件與金錢": ["護照 ×3", "機票與團體資料", "旅平險及不便險資料", "Visit Japan Web 截圖", "錢包、日幣及信用卡", "重要資料雲端備份"],
-  "隨身行李": ["手機", "網路卡／eSIM", "行動電源〔不可托運〕", "胖胖當日藥物", "嘔吐袋", "胖胖備用衣物", "面紙及濕紙巾", "水壺與輕食", "帽子與薄外套"],
-  "衣物": ["每日上衣", "短褲／長褲", "內衣褲與襪子", "睡衣", "輕薄防風外套", "泳衣／快乾衣", "舒適步行鞋", "備用鞋或拖鞋"],
-  "盥洗與防曬": ["牙刷與牙膏", "洗面及保養用品", "洗髮與沐浴用品", "防曬乳", "遮陽帽／陽傘", "毛巾與手帕", "梳子與髮用品"],
-  "藥品與健康": ["處方藥與用藥說明", "暈車／止吐藥", "退燒止痛藥", "腸胃藥", "過敏藥", "OK 繃與簡易護理用品", "體溫計", "口罩與乾洗手"],
-  "兒童用品": ["胖胖的隨身小包", "兒童水壺", "兒童防曬與防蚊", "車程娛樂用品", "小零食", "姓名與家長聯絡卡"],
-  "電子用品": ["手機充電器與充電線", "相機與記憶卡", "相機充電器／備用電池", "多孔充電器", "轉接頭", "耳機"],
-  "收納與托運": ["行李箱與行李束帶", "摺疊旅行袋", "衣物收納袋", "髒衣袋", "液體密封袋", "伴手禮緩衝袋", "行李秤", "雨具"]
+  "重要證件與金錢": [
+    "護照 x3",
+    "錢包（日幣、台幣1500）",
+    "悠遊卡",
+    "信用卡台新 Richard、iLEO",
+    "健保卡兩人",
+    "影印證件（行李箱）",
+    "張俊卿領4500（提醒）",
+    "張俊卿日幣（提醒）",
+    "身分證&護照影本（錢包）",
+    "旅平險 & 不便險（存手機/印影本）"
+  ],
+  "隨身行李": [
+    "隨身包（胖胖、大人）",
+    "耳塞 4（要買）",
+    "嘔吐袋（隨身）",
+    "酒精（隨身夾鏈袋）",
+    "濕紙巾（買）",
+    "大人小孩口罩",
+    "輕便雨衣",
+    "雨傘三把（短）",
+    "毛巾（擦汗用，多幾條，買）",
+    "旅行社行程包"
+  ],
+  "衣物": [
+    "大人衣服（4天份＋2備用衣）",
+    "大人襪子 5",
+    "小孩襪子 5",
+    "小孩衣服 8（一件隨身防吐）（含喵星球）",
+    "大人小孩薄外套",
+    "大人小孩睡衣（睡衣起來包）",
+    "內衣褲 5（免洗內褲夠大嗎？）",
+    "胸罩 4",
+    "鞋子多一雙（好走的&涼鞋）",
+    "大人輕便拖鞋",
+    "小孩拖鞋（買）"
+  ],
+  "盥洗與防曬": [
+    "化妝袋",
+    "刷子清潔液（裝瓶）",
+    "保養品袋",
+    "牙膏牙刷毛巾（胖胖牙刷）",
+    "盥洗包（浴帽）",
+    "髮夾、綁頭髮",
+    "防蚊液",
+    "指甲剪（胖胖的髮飾袋）",
+    "牙線棒",
+    "化妝頭套",
+    "針線包",
+    "防曬油（大人小孩）",
+    "防曬帽大人小孩",
+    "旅遊洗髮精（桌上）",
+    "香水",
+    "伸縮毛巾（旅行包）",
+    "止汗劑（新增）"
+  ],
+  "藥品與健康": [
+    "胖胖暈車藥",
+    "腸胃藥（百草丸跟腹瀉藥）",
+    "感冒藥（大正百寶能粉）",
+    "胖胖常備藥（過敏跟退燒和過敏藥水）",
+    "胖胖腸胃藥（陳恩哲藥）",
+    "妙利散",
+    "血壓藥 Rice",
+    "血壓藥 Atalas",
+    "鼻炎藥",
+    "大人退燒藥",
+    "維他命大人小孩",
+    "蚊蟲藥",
+    "百靈油",
+    "溫度計（小支找）",
+    "刮痧板"
+  ],
+  "兒童用品": [
+    "胖胖無聊玩具？",
+    "睡覺娃娃（TBD）"
+  ],
+  "電子用品": [
+    "充電線（手機、手錶、胖胖手錶）",
+    "胖胖手錶相機充電線",
+    "行動電源（充滿）",
+    "胖胖相機（先充電，換SD卡）",
+    "手機",
+    "電子書（中英文）",
+    "錶帶（兩個）",
+    "網路卡/eSim",
+    "手持風扇 x3",
+    "type C 充電線",
+    "AirTags"
+  ],
+  "收納與托運": [
+    "購物袋",
+    "塑膠袋大小數個",
+    "大袋子數個",
+    "哆啦旅行袋",
+    "Kitty大購物袋（TBC）",
+    "瑞士刀（新增）"
+  ]
+};
+
+const legacyLabelsByCurrentLabel: Record<string, string[]> = {
+  "護照 x3": ["護照 ×3"],
+  "錢包（日幣、台幣1500）": ["錢包、日幣及信用卡"],
+  "旅平險 & 不便險（存手機/印影本）": ["旅平險及不便險資料"],
+  "嘔吐袋（隨身）": ["嘔吐袋"],
+  "濕紙巾（買）": ["面紙及濕紙巾"],
+  "大人小孩薄外套": ["輕薄防風外套"],
+  "大人小孩睡衣（睡衣起來包）": ["睡衣"],
+  "牙膏牙刷毛巾（胖胖牙刷）": ["牙刷與牙膏"],
+  "保養品袋": ["洗面及保養用品"],
+  "防曬油（大人小孩）": ["防曬乳"],
+  "防曬帽大人小孩": ["遮陽帽／陽傘"],
+  "胖胖暈車藥": ["暈車／止吐藥"],
+  "腸胃藥（百草丸跟腹瀉藥）": ["腸胃藥"],
+  "大人退燒藥": ["退燒止痛藥"],
+  "溫度計（小支找）": ["體溫計"],
+  "胖胖無聊玩具？": ["車程娛樂用品"],
+  "充電線（手機、手錶、胖胖手錶）": ["手機充電器與充電線"],
+  "行動電源（充滿）": ["行動電源〔不可托運〕"],
+  "胖胖相機（先充電，換SD卡）": ["相機與記憶卡"],
+  "網路卡/eSim": ["網路卡／eSIM"]
 };
 
 function makeDefaultItems(): PackingItem[] {
@@ -48,7 +162,23 @@ function normalizeSavedItems(value: unknown): PackingItem[] | null {
     seen.add(id);
     items.push({id, label, category, checked: candidate.checked === true, custom: candidate.custom === true});
   }
-  return items.length ? items : null;
+  return items;
+}
+
+function migrateSavedItems(value: unknown): PackingItem[] | null {
+  const savedItems = normalizeSavedItems(value);
+  if (!savedItems) return null;
+  const version = value && typeof value === "object" && typeof (value as {version?: unknown}).version === "number" ? (value as {version: number}).version : 1;
+  if (version >= PACKING_DATA_VERSION) return savedItems;
+
+  const savedDefaults = savedItems.filter(item => item.custom !== true);
+  const customItems = savedItems.filter(item => item.custom === true);
+  const migratedDefaults = makeDefaultItems().map(item => {
+    const matchingLabels = new Set([item.label, ...(legacyLabelsByCurrentLabel[item.label] ?? [])]);
+    const checked = savedDefaults.some(savedItem => matchingLabels.has(savedItem.label) && savedItem.checked);
+    return {...item, checked};
+  });
+  return [...migratedDefaults, ...customItems];
 }
 
 function createItemId() {
@@ -71,8 +201,8 @@ export default function PackingChecklist() {
       try {
         const saved = localStorage.getItem(PACKING_STORAGE_KEY);
         if (saved) {
-          const normalized = normalizeSavedItems(JSON.parse(saved));
-          if (normalized) setItems(normalized);
+          const migrated = migrateSavedItems(JSON.parse(saved));
+          if (migrated) setItems(migrated);
         }
       } catch {
         // Invalid or unavailable browser storage falls back to the safe default list.
@@ -86,7 +216,7 @@ export default function PackingChecklist() {
   useEffect(() => {
     if (!ready) return;
     try {
-      localStorage.setItem(PACKING_STORAGE_KEY, JSON.stringify({version: 1, items}));
+      localStorage.setItem(PACKING_STORAGE_KEY, JSON.stringify({version: PACKING_DATA_VERSION, items}));
     } catch {
       // The checklist remains usable for this session when storage is unavailable.
     }
